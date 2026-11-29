@@ -33,8 +33,17 @@ GLYPHS = {
   <circle cx="256" cy="196" r="22" fill="#5ef0ff"/>
   <path d="M220 300c2-40 14-64 36-64s34 24 36 64z" fill="#5ef0ff"/>
   <path d="M232 224c8 6 40 6 48 0" stroke="#5ef0ff" stroke-width="10" fill="none" stroke-linecap="round"/>""",
+ # SOMA scribe: speech blocks cut at pauses, with a copy mark
+ "scribe": """<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M140 140h200a14 14 0 0 1 14 14v52a14 14 0 0 1-14 14H190l-30 24v-24h-20a14 14 0 0 1-14-14v-52a14 14 0 0 1 14-14z" stroke="{a}" stroke-width="8"/>
+  <path d="M158 168h160M158 192h110" stroke="{a}" stroke-width="7" opacity=".85"/>
+  <path d="M150 268h44M214 268h44M278 268h44" stroke="#ffb84d" stroke-width="6" stroke-dasharray="2 14"/>
+  <rect x="150" y="294" width="196" height="64" rx="12" stroke="{a}" stroke-width="7" opacity=".7"/>
+  <rect x="300" y="250" width="58" height="68" rx="9" stroke="#fff" stroke-width="6"/>
+  <rect x="318" y="234" width="58" height="68" rx="9" stroke="#fff" stroke-width="6" fill="#05070c"/></g>""",
 }
 APPS = [
+ {"slug": "Aarons-SOMA-Scribe-v5", "name": "Aaron's SOMA Scribe v5", "short": "SOMA Scribe", "code": "SCR", "accent": "#5cff9d", "glyph": "scribe", "bg": "#05070c"},
  {"slug": "Aarons-SOMA-Diorama-v4", "name": "Aaron's SOMA Diorama v4", "short": "SOMA Diorama", "code": "DIO", "accent": "#ffd27a", "glyph": "diorama", "bg": "#05070c"},
  {"slug": "Aarons-SOMA-Sentinel-v2", "name": "Aaron's SOMA Sentinel v2", "short": "SOMA Sentinel", "code": "SOM", "accent": "#5ef0ff", "glyph": "soma", "bg": "#05070c"},
  {"slug": "AsclepiusArkHomecoming", "name": "Aaron's Asclepius Ark — Homecoming Missions", "short": "Ark Homecoming", "code": "ARK", "accent": "#56e1ff", "glyph": "ark", "bg": "#02060c"},
