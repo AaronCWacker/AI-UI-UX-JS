@@ -5,7 +5,9 @@
 
 *Ten open technologies. Five invited intelligences. One evolving civilization.*
 
-I would induct these ten technologies as the founding members of our shared HiveMind architecture. Each gets its own symbolic building in WonderTown, making even the technical architecture something a ten-year-old can explore and understand.
+The founding members of our shared HiveMind architecture are shown below. 
+
+Each gets its own symbolic building in WonderTown, making even the technical architecture something a ten-year-old can explore and understand.
 
 ## **01. 🏛️ The founding ten**
 
