@@ -41,8 +41,17 @@ GLYPHS = {
   <rect x="150" y="294" width="196" height="64" rx="12" stroke="{a}" stroke-width="7" opacity=".7"/>
   <rect x="300" y="250" width="58" height="68" rx="9" stroke="#fff" stroke-width="6"/>
   <rect x="318" y="234" width="58" height="68" rx="9" stroke="#fff" stroke-width="6" fill="#05070c"/></g>""",
+ # sky command: three falling streaks onto a domed battery, one bolt rising into a burst
+ "sky": """<g stroke-linecap="round" fill="none">
+  <path d="M150 110L210 250M256 96L250 230M362 110L300 250" stroke="#ff8a4f" stroke-width="7" opacity=".85"/>
+  <path d="M256 330L300 200" stroke="{a}" stroke-width="8"/></g>
+  <circle cx="300" cy="196" r="38" fill="{a}" opacity=".45" stroke="#fff" stroke-width="5"/>
+  <circle cx="300" cy="196" r="14" fill="#fff"/>
+  <path d="M196 340a60 40 0 0 1 120 0z" fill="{a}" stroke="#fff" stroke-width="6"/>
+  <rect x="150" y="338" width="212" height="12" rx="6" fill="#ffd27a"/>""",
 }
 APPS = [
+ {"slug": "Neon-Sky-Command-v1", "name": "Neon Sky Command v1 — Touchpad Defense", "short": "Sky Command", "code": "NSC", "accent": "#ff4fd8", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Aarons-SOMA-Scribe-v5", "name": "Aaron's SOMA Scribe v5", "short": "SOMA Scribe", "code": "SCR", "accent": "#5cff9d", "glyph": "scribe", "bg": "#05070c"},
  {"slug": "Aarons-SOMA-Diorama-v4", "name": "Aaron's SOMA Diorama v4", "short": "SOMA Diorama", "code": "DIO", "accent": "#ffd27a", "glyph": "diorama", "bg": "#05070c"},
  {"slug": "Aarons-SOMA-Sentinel-v2", "name": "Aaron's SOMA Sentinel v2", "short": "SOMA Sentinel", "code": "SOM", "accent": "#5ef0ff", "glyph": "soma", "bg": "#05070c"},
