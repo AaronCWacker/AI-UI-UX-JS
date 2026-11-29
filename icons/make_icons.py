@@ -24,8 +24,18 @@ GLYPHS = {
   <path d="M120 226a136 136 0 0 1 40-96M392 226a136 136 0 0 0-40-96" stroke-dasharray="14 12"/></g>
   <circle cx="352" cy="296" r="34" fill="{a}" stroke="#fff" stroke-width="6"/>
   <path d="M336 296l12 12 22-24" fill="none" stroke="#02060c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>""",
+ # SOMA diorama: a figure standing inside a captured room (back wall, floor, corners)
+ "diorama": """<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M150 150h212v150H150z" stroke="{a}" stroke-width="7" opacity=".9"/>
+  <path d="M150 150l-36-32M362 150l36-32M150 300l-44 46M362 300l44 46" stroke="{a}" stroke-width="7"/>
+  <path d="M106 346h300" stroke="{a}" stroke-width="7"/>
+  <path d="M128 323h256M118 334h276" stroke="{a}" stroke-width="3" opacity=".5"/></g>
+  <circle cx="256" cy="196" r="22" fill="#5ef0ff"/>
+  <path d="M220 300c2-40 14-64 36-64s34 24 36 64z" fill="#5ef0ff"/>
+  <path d="M232 224c8 6 40 6 48 0" stroke="#5ef0ff" stroke-width="10" fill="none" stroke-linecap="round"/>""",
 }
 APPS = [
+ {"slug": "Aarons-SOMA-Diorama-v4", "name": "Aaron's SOMA Diorama v4", "short": "SOMA Diorama", "code": "DIO", "accent": "#ffd27a", "glyph": "diorama", "bg": "#05070c"},
  {"slug": "Aarons-SOMA-Sentinel-v2", "name": "Aaron's SOMA Sentinel v2", "short": "SOMA Sentinel", "code": "SOM", "accent": "#5ef0ff", "glyph": "soma", "bg": "#05070c"},
  {"slug": "AsclepiusArkHomecoming", "name": "Aaron's Asclepius Ark — Homecoming Missions", "short": "Ark Homecoming", "code": "ARK", "accent": "#56e1ff", "glyph": "ark", "bg": "#02060c"},
  {"slug": "AsclepiusArkGroove", "name": "Aaron's Asclepius Ark — Groove Missions", "short": "Ark Groove", "code": "ARK", "accent": "#56e1ff", "glyph": "ark", "bg": "#02060c"},
