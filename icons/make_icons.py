@@ -51,6 +51,7 @@ GLYPHS = {
   <rect x="150" y="338" width="212" height="12" rx="6" fill="#ffd27a"/>""",
 }
 APPS = [
+ {"slug": "Neon-Sky-Command-v3", "name": "Neon Sky Command v3 — Ascension Defense", "short": "Sky Ascension", "code": "NS3", "accent": "#fff1c8", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Neon-Sky-Command-v2", "name": "Neon Sky Command v2 — Salvage Defense", "short": "Sky Salvage", "code": "NS2", "accent": "#ffd27a", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Neon-Sky-Command-v1", "name": "Neon Sky Command v1 — Touchpad Defense", "short": "Sky Command", "code": "NSC", "accent": "#ff4fd8", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Aarons-SOMA-Scribe-v5", "name": "Aaron's SOMA Scribe v5", "short": "SOMA Scribe", "code": "SCR", "accent": "#5cff9d", "glyph": "scribe", "bg": "#05070c"},
