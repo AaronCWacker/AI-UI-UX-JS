@@ -49,8 +49,15 @@ GLYPHS = {
   <circle cx="300" cy="196" r="14" fill="#fff"/>
   <path d="M196 340a60 40 0 0 1 120 0z" fill="{a}" stroke="#fff" stroke-width="6"/>
   <rect x="150" y="338" width="212" height="12" rx="6" fill="#ffd27a"/>""",
+ # voice atlas pilots: globe with a tilted orbit, a satellite, and a 3-step speed podium
+ "pilots": """<circle cx="256" cy="206" r="78" fill="#0b2a4a" stroke="{a}" stroke-width="8"/>
+  <path d="M190 182c40 14 92 14 132 0M186 222c44 16 96 16 140 0M256 128c-26 40-26 116 0 156" fill="none" stroke="{a}" stroke-width="5" opacity=".6"/>
+  <ellipse cx="256" cy="206" rx="148" ry="46" transform="rotate(-18 256 206)" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="18 12" opacity=".8"/>
+  <g transform="translate(366 150) rotate(-18)"><rect x="-14" y="-12" width="28" height="24" rx="5" fill="#ffd166"/><rect x="-46" y="-6" width="26" height="12" fill="#5ef0ff"/><rect x="20" y="-6" width="26" height="12" fill="#5ef0ff"/></g>
+  <g fill="{a}"><rect x="206" y="314" width="34" height="36" rx="4" opacity=".75"/><rect x="240" y="296" width="34" height="54" rx="4" fill="#ffd166"/><rect x="274" y="324" width="34" height="26" rx="4" opacity=".55"/></g>""",
 }
 APPS = [
+ {"slug": "Aarons-Voice-Atlas-Pilots-v16", "name": "Aaron's Voice Atlas Pilots v16 — Lag-Free Podium", "short": "Atlas Pilots", "code": "VAP", "accent": "#39ffb4", "glyph": "pilots", "bg": "#05070c"},
  {"slug": "Neon-Sky-Command-v5", "name": "Neon Sky Command v5 — Victory Defense", "short": "Sky Victory", "code": "NS5", "accent": "#ffd27a", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Neon-Sky-Command-v4", "name": "Neon Sky Command v4 — Studio Defense", "short": "Sky Studio", "code": "NS4", "accent": "#ff4b5c", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Neon-Sky-Command-v3", "name": "Neon Sky Command v3 — Ascension Defense", "short": "Sky Ascension", "code": "NS3", "accent": "#fff1c8", "glyph": "sky", "bg": "#04060d"},
