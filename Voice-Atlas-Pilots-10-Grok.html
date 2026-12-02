@@ -160,6 +160,8 @@
     .panel{max-width:none;width:100%}
     #stage{opacity:.45}
   }
+/* Velocity compact cockpit */
+#cols{top:155px}.panel{backdrop-filter:none}.bar{gap:5px;padding:5px 10px}#feed{max-height:48vh}#podium .pn{white-space:normal}.panel h3{cursor:pointer} @media(max-width:880px){#cols{top:175px}#feed{max-height:36vh}}
 </style>
 </head>
 <body>
@@ -986,7 +988,7 @@ function showInterim(text){
 function clearInterim(){ if(interimEl){ interimEl.remove(); interimEl=null; } }
 $('clearTx').onclick = () => { feedEl.innerHTML=''; Threads.clear(); Session.data.transcript=[]; Session.saveSoon(); };
 feedEl.addEventListener('click', async e=>{
-  const box = e.target.closest('.line, .thread'); if(!box) return;
+  const box = e.target.closest('.acard, .q, .line'); if(!box) return;
   const text = box.innerText.trim();
   try{ await navigator.clipboard.writeText(text); toast('📋 copied','cyan'); }
   catch(err){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('📋 copied','cyan'); }
@@ -1148,7 +1150,7 @@ const Net = {
       this.joined = true;
       Points.add(5, 'joined WAKE');
       toast('🚪 WAKE live · your squad rhyme is ' + rh + ' — agents will be Claude-' + rh + ' · GPT-' + rh + ' · etc. Test voice/chat now while models load', 'gold');
-      SpeechBus.speak('atlas', 'Welcome to WAKE. Your squad rhyme is ' + rh + '. Agents named with ' + rh + '. Speak or type anytime — models load in the background.');
+      // Silent join: do not occupy the speech queue.
     } else this.pushState();
     this.hb = setInterval(() => {
       this.pushState();
@@ -1293,7 +1295,7 @@ async function ensureTF(){
   if(tf) return tf;
   try{ tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4'); }
   catch(e){ tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.1'); }
-  tf.env.allowLocalModels = false;
+  tf.env.allowLocalModels = false; tf.env.useBrowserCache = true; if(tf.env.backends?.onnx?.wasm) tf.env.backends.onnx.wasm.numThreads = 1;
   return tf;
 }
 self.onmessage = async (e)=>{
@@ -1325,18 +1327,18 @@ self.onmessage = async (e)=>{
         const out = await gen([
           { role:'system', content:m.sys },
           { role:'user',   content:m.text }
-        ], { max_new_tokens:240, do_sample:true, temperature:0.65 });
+        ], { max_new_tokens:96, do_sample:false, repetition_penalty:1.12 });
         const raw = out[0].generated_text;
         md = ((Array.isArray(raw) ? raw[raw.length-1].content : String(raw)) || '').trim();
       }catch(chatErr){
         const prompt = m.sys + '\\n\\nUser: ' + m.text + '\\nATLAS:';
-        const out = await gen(prompt, { max_new_tokens:220, do_sample:true, temperature:0.65 });
+        const out = await gen(prompt, { max_new_tokens:96, do_sample:false, repetition_penalty:1.12, return_full_text:false });
         let raw = Array.isArray(out) ? (out[0].generated_text || out[0].text || '') : String(out);
         raw = String(raw);
         if(raw.includes('ATLAS:')) raw = raw.split('ATLAS:').pop();
         md = raw.trim();
       }
-      if(!md) md = 'Copy that.';
+      if(!md) throw Error('empty answer');
       const ms = performance.now() - t0;
       postMessage({ type:'gendone', reqId:m.reqId, md, ms, tokps: Math.round((md.length/4)/(ms/1000)) });
     }catch(err){ postMessage({ type:'genfail', reqId:m.reqId, err: String(err && err.message || err).slice(0,120) }); }
@@ -1414,10 +1416,7 @@ const Bay = {
     if(window.Worker){
       eng = await this.loadWorker(key, attempts);
     }
-    if(!eng){
-      $('modelmsg').textContent = '⬇️ ' + m.label + ' — worker unavailable, falling back to main thread…';
-      eng = await this.loadMain(key, attempts, m);
-    }
+    // Velocity: never block the UI with main-thread inference.
     this.loading.delete(key);
     if(eng){
       this.engines.set(key, eng);
@@ -1529,9 +1528,9 @@ const Bay = {
         const to = setTimeout(()=>{
           if(eng.pend.has(reqId)){
             eng.pend.delete(reqId); eng.busy = eng.pend.size > 0; this.render();
-            rej(new Error('pilot timeout'));
+            Velocity.unload(key, false); rej(new Error('pilot timeout'));
           }
-        }, 60000);
+        }, 15000);
         eng.pend.set(reqId, {
           res: v => { clearTimeout(to); Telem.chars += (v.md||'').length; res(v); },
           rej: e => { clearTimeout(to); rej(e); }
@@ -1617,7 +1616,7 @@ const Bay = {
     const box = $('scoutList');
     box.innerHTML = '<div class="hint" style="margin:0">🔭 querying huggingface.co/api for fresh onnx-community minis…</div>';
     try{
-      const r = await fetch('https://huggingface.co/api/models?author=onnx-community&pipeline_tag=text-generation&sort=downloads&direction=-1&limit=80');
+      const r = await fetch('https://huggingface.co/api/models?author=onnx-community&pipeline_tag=text-generation&sort=lastModified&direction=-1&limit=100');
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const list = await r.json();
       const known = new Set();
@@ -2073,7 +2072,7 @@ const Ear = {
   recog:null, recogHot:false,
   recorder:null, chunks:[], recStart:0, recMime:'',
   segmentMs:60000, watchdog:null,
-  rearmT:null, rearmLeft:0, REARM_SECS:5,
+  rearmT:null, rearmLeft:0, REARM_SECS:1,
   setState(s){
     this.state = s;
     $('stateTxt').textContent = s;
@@ -2252,6 +2251,7 @@ const Ear = {
     if(MCP.intercept(text, tid)) return;         // 🧩 wake word or open channel → direct voice-to-dock
     if(MCP.armed.size) MCP.fan(text, tid);       // 🧩 armed docks race in parallel with the bay
     const action = Commands.route(text);
+    return Velocity.race(text, tid, action);
     const all = Bay.readyKeys();
     if(!all.length){
       Threads.addAnswer(tid, { kind:'reflex', label:'ATLAS reflex', emoji:'🛰️', owner:Me.name, ownerEmoji:Me.emoji,
@@ -2390,7 +2390,7 @@ const Globe = { mode:'OFF', level:0, bootPct:0, focusCity:null, spinning:true, c
   cam.position.set(.2, 1.6, 6.6);
   const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(1);
   $('stage').appendChild(renderer.domElement);
   Globe.canvas = renderer.domElement;
   const clock = new THREE.Clock();
@@ -2736,6 +2736,7 @@ const Globe = { mode:'OFF', level:0, bootPct:0, focusCity:null, spinning:true, c
   const COLORS = { OFF:0x2a3145, LISTENING:0x39ffb4, REARM:0xffb347, SPEAKING:0x39d0ff };
   (function frame(){
     requestAnimationFrame(frame);
+    const stamp = performance.now(); if(stamp - (Globe.lastFrame||0) < 32) return; Globe.lastFrame=stamp;
     Telem.frames++;
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     Globe.level *= .985;
@@ -3160,6 +3161,95 @@ function makeCollapsible(){
   });
 }
 
+
+/* WAKE VELOCITY — local adaptive fleet, bounded history, measured race */
+const Velocity = {
+  cap:1, pending:null, running:false, loading:false,
+  stats: {}, history:[], replay:false,
+  read(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}},
+  write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+  stat(k){return this.stats[k] ||= {n:0,seconds:0,q:0,x:0,points:0,fail:0,load:0}},
+  save(){this.write('vap.velocity.stats',this.stats)},
+  unload(k,disable=true){
+    const e=Bay.engines.get(k);
+    if(e){Bay.engines.delete(k);e.worker?.terminate();e.pend.forEach(p=>p.rej(Error('pilot stopped')));e.pend.clear()}
+    if(disable){Bay.prefs.auto[k]=false;Bay.crowned.delete(k);Bay.savePrefs()}
+    Bay.render();
+  },
+  rank(k){const a=this.stat(k);return a.n ? (a.q/a.n+1)/(1+a.seconds/a.n) : .3},
+  repeat(t){
+    const w=t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+    if(!w.length)return true;
+    if(w.length<6)return false;
+    if(new Set(w).size/w.length<.22)return true;
+    for(let n=1;n<=6;n++)for(let i=0;i+n*3<=w.length;i++){let a=w.slice(i,i+n).join(' ');if(a===w.slice(i+n,i+2*n).join(' ')&&a===w.slice(i+2*n,i+3*n).join(' '))return true}
+    return false;
+  },
+  quality(q,a){const words=t=>new Set(t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]);const p=words(q),v=words(a);let overlap=0;p.forEach(w=>{if(v.has(w))overlap++});return Math.min(100,Math.round(35+Math.min(30,v.size*2)+35*overlap/Math.max(1,p.size)))},
+  async race(text,tid,action){
+    if(this.running){if(this.pending)addTemp('sys','Older queued prompt superseded by newest prompt','sys');this.pending={text,tid,action};return}
+    this.running=true; const start=performance.now();
+    try{
+      const keys=Bay.readyKeys().filter(k=>!Bay.isBusy(k)&&this.stat(k).x<3).sort((a,b)=>this.rank(b)-this.rank(a)).slice(0,$('abToggle').checked?this.cap:1);
+      if(!keys.length){Threads.addAnswer(tid,{kind:'reflex',label:'ATLAS status',emoji:'🛰️',owner:Me.name,ownerEmoji:Me.emoji,md:Model.reflex(text,action)});return}
+      Globe.freeCam(false);Globe.setSpin(true);
+      const city=CITIES.find(c=>c.zip3===Me.zip3);if(city)Globe.ping(city);
+      $('velocityStatus').textContent='🎙️ '+Me.name+' · thinking';
+      let voiced=false;
+      await Promise.allSettled(keys.map(async k=>{
+        const m=Bay.spec(k),a=this.stat(k),label=Me.agentName(m.label);
+        try{
+          const r=await Bay.generate(k,text,action),seconds=(performance.now()-start)/1000;
+          if(this.repeat(r.md)||r.md.trim().toLowerCase()===text.trim().toLowerCase()){
+            a.x=Math.min(3,a.x+1);if(a.x>=3)this.unload(k);addTemp('sys',m.label+' repetitive answer rejected '+ '❌'.repeat(a.x),'sys');return
+          }
+          const q=this.quality(text,r.md);a.n++;a.seconds+=seconds;a.q+=q;a.points+=Math.round(q*(1+1/(1+seconds)));
+          const card=Threads.addAnswer(tid,{kind:'model',label,emoji:m.emoji,owner:Me.name,ownerEmoji:Me.emoji,ownerZip3:Me.zip3,md:r.md,ms:seconds*1000});
+          const rate=document.createElement('button');rate.textContent='👍 useful';rate.onclick=e=>{e.stopPropagation();a.points+=25;rate.disabled=true;this.save();this.render()};card.append(rate);
+          Session.push(label,r.md);Net.send({t:'ans',tid,kind:'model',model:label,memoji:m.emoji,body:r.md,ms:seconds*1000});
+          if(!voiced&&Bay.crowned.has(k)){voiced=true;Ear.say(r.md,k)}
+        }catch(e){a.fail++;addTemp('sys',m.label+' · '+String(e.message||e),'sys')}
+        finally{this.save();this.render()}
+      }));
+    }finally{this.running=false; $('velocityStatus').textContent='🟢 Ready · '+Me.name;const p=this.pending;this.pending=null;if(p)this.race(p.text,p.tid,p.action)}
+  },
+  render(){
+    const b=$('podium');if(!b)return;b.replaceChildren();
+    Bay.sorted().sort((a,b)=>this.stat(b.key).points-this.stat(a.key).points).forEach(m=>{
+      const a=this.stat(m.key),d=document.createElement('div');d.className='podrow';d.style.flexWrap='wrap';
+      const t=document.createElement('span');t.className='pn';t.textContent=m.label+' · '+(a.n?(a.seconds/a.n).toFixed(2)+'s · Q~'+Math.round(a.q/a.n):'untested')+' · '+a.points+'pts '+ '❌'.repeat(a.x)+' · errors '+a.fail;
+      const btn=document.createElement('button');btn.textContent=Bay.engines.has(m.key)?'⏻ Off':a.x>=3?'↺ Reactivate':'▶ Load';
+      btn.onclick=async()=>{if(Bay.engines.has(m.key))this.unload(m.key);else{a.x=0;Bay.prefs.auto[m.key]=true;Bay.savePrefs();this.save();await Bay.load(m.key)}this.render()};
+      d.append(t,btn);b.append(d)
+    });$('podMini').textContent='avg response · quality proxy · strikes';
+  },
+  record(t,a){if(this.replay)return;const e={tid:t.tid,who:t.who,emoji:t.emoji,text:t.text,src:t.src,ts:t.ts,answers:[]};let h=this.history.find(x=>x.tid===t.tid);if(!h){h=e;this.history.push(h)}if(a&&!h.answers.some(x=>x.label===a.label&&x.owner===a.owner&&x.md===a.md))h.answers.push({...a});this.history=this.history.slice(-100);clearTimeout(this.ht);this.ht=setTimeout(()=>this.write('vap.velocity.wake',this.history),350)},
+  merge(list){if(!Array.isArray(list))return;this.replay=true;try{for(const h of list.slice(-100)){if(!h||typeof h.tid!=='string'||typeof h.text!=='string')continue;const t=Threads.newThread(h.tid,String(h.who).slice(0,80),String(h.emoji).slice(0,20),h.text.slice(0,12000),false,h.src);for(const a of (Array.isArray(h.answers)?h.answers:[]).slice(0,30)){if(!a||typeof a.md!=='string'||t.answers.some(x=>x.label===a.label&&x.owner===a.owner&&x.md===a.md))continue;Threads.addAnswer(h.tid,{kind:String(a.kind),label:String(a.label),owner:String(a.owner),emoji:String(a.emoji),ownerEmoji:String(a.ownerEmoji),md:a.md.slice(0,12000),ms:Number(a.ms)||0})}}}finally{this.replay=false}for(const tid of Threads.order){const t=Threads.map.get(tid);if(t){this.record(t);t.answers.forEach(a=>this.record(t,a))}}}
+};
+Velocity.stats=Velocity.read('vap.velocity.stats',{});
+Velocity.history=Velocity.read('vap.velocity.wake',[]);
+Velocity.cap=Velocity.read('vap.velocity.cap',1)===2?2:1;
+const deviceBox=document.createElement('div');deviceBox.className='bar';deviceBox.innerHTML='<select id="velocityDevice" aria-label="Device identity"><option>LR</option><option>PL</option><option>iPad-1</option><option>iPad-2</option><option>Fold-1</option><option>Fold-2</option><option>iPhone</option></select><select id="velocityCap" aria-label="Parallel models"><option value="1">⚡ Eco · 1 model</option><option value="2">🏁 Race · 2 models</option></select><button id="velocityAudio">🔊 Mute</button><span id="velocityStatus" class="chip">Ready</span><button id="velocityHistory">🌐 WAKE history</button>';
+$('hud').insertBefore(deviceBox,$('mcpDock'));
+const inferred=/iPhone/.test(navigator.userAgent)?'iPhone':deviceEmoji()==='📲'&& !/Android/.test(navigator.userAgent)?'iPad-1':/Android/.test(navigator.userAgent)?'Fold-1':'LR';
+const chosen=Velocity.read('vap.velocity.device',inferred);$('velocityDevice').value=chosen;Me.name=chosen;Me.save();$('nameIn').value=chosen;
+$('velocityDevice').onchange=()=>{Me.name=$('velocityDevice').value;Velocity.write('vap.velocity.device',Me.name);Me.save();$('nameIn').value=Me.name;Net.pushState()};
+$('velocityCap').value=String(Velocity.cap);$('velocityCap').onchange=()=>{Velocity.cap=Number($('velocityCap').value);Velocity.write('vap.velocity.cap',Velocity.cap);while(Bay.readyKeys().length>Velocity.cap)Velocity.unload(Bay.readyKeys().at(-1),false);Velocity.render()};
+let muted=false;const oldSpeak=SpeechBus.speak.bind(SpeechBus);SpeechBus.speak=(seed,text,done)=>{if(muted||Velocity.replay){done?.();return}if(seed.startsWith('ai-'))Globe.showAnswer(seed.slice(3),text);oldSpeak(seed,text,done)};
+$('velocityAudio').onclick=()=>{muted=!muted;$('velocityAudio').textContent=muted?'🔇 Unmute':'🔊 Mute';if(muted&&window.speechSynthesis){speechSynthesis.cancel();SpeechBus.q=0;Ear.ungate()}};
+$('velocityHistory').onclick=()=>{const d=document.createElement('dialog');const close=document.createElement('button');close.textContent='Close';close.onclick=()=>d.close();const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=Velocity.history.map(h=>h.who+': '+h.text+'\n'+h.answers.map(a=>a.owner+' / '+a.label+': '+a.md).join('\n')).join('\n\n');d.append(close,pre);d.style.cssText='max-width:90vw;max-height:80vh;background:#101823;color:#eee;padding:16px';document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()};
+const oldLoad=Bay.load.bind(Bay);Bay.load=async k=>{if(Velocity.loading||Bay.engines.has(k))return;if(Velocity.stat(k).x>=3)return;if(Bay.readyKeys().length>=Velocity.cap){addTemp('sys','Switch off a model or select Race mode first','sys');return}Velocity.loading=true;let t=performance.now();try{await oldLoad(k);Velocity.stat(k).load=(performance.now()-t)/1000;Velocity.save()}finally{Velocity.loading=false;Velocity.render()}};
+const oldKeys=Bay.readyKeys.bind(Bay);Bay.readyKeys=()=>oldKeys().filter(k=>Velocity.stat(k).x<3);
+const oldAuto=Bay.setAuto.bind(Bay);Bay.setAuto=(k,on)=>{oldAuto(k,on);if(!on)Velocity.unload(k);else{Velocity.stat(k).x=0;Velocity.save()}Velocity.render()};
+const oldRender=Bay.render.bind(Bay);Bay.render=()=>{oldRender();Velocity.render()};
+const oldAward=Awards.win.bind(Awards);Awards.win=(...args)=>{if(!Velocity.replay)oldAward(...args)};
+const oldThread=Threads.newThread.bind(Threads);Threads.newThread=(...args)=>{const t=oldThread(...args);Velocity.record(t);return t};
+const oldAnswer=Threads.addAnswer.bind(Threads);Threads.addAnswer=(tid,a)=>{const t=Threads.map.get(tid);if(t?.answers.some(x=>x.label===a.label&&x.owner===a.owner&&x.md===a.md))return document.createElement('div');const card=oldAnswer(tid,a);Velocity.record(Threads.map.get(tid),a);return card};
+const oldHandle=Net.handle.bind(Net);Net.handle=m=>{if(m?.t==='velocity-history'){Velocity.merge(m.history);return}if(m?.t==='ask'&&Threads.map.has(m.tid))return;if(m?.t==='ans'&&Threads.map.get(m.tid)?.answers.some(a=>a.label===m.model&&a.owner===m.name&&a.md===m.body))return;oldHandle(m)};
+const oldJoin=Net.afterJoin.bind(Net);Net.afterJoin=()=>{oldJoin();Net.send({t:'velocity-history',history:Velocity.history.slice(-50)})};
+const oldWire=Net.wireHostConn.bind(Net);Net.wireHostConn=c=>{oldWire(c);c.on('open',()=>c.send(Net.stamp({t:'velocity-history',history:Velocity.history.slice(-50)})))};
+Velocity.merge(Velocity.history.slice());Velocity.render();
+
 /* ============================================================
    ⚡ BOOT — PRIORITY: WAKE join + human voice/chat testing FIRST
    while models self-load in the background. Perfect mixer ready.
@@ -3192,7 +3282,7 @@ function makeCollapsible(){
   (async()=>{
     status('models self-loading in background… human testing already available');
     for(const m of Bay.sorted()){
-      if(!Bay.prefs.auto[m.key]) continue;
+      if(!Bay.prefs.auto[m.key] || Velocity.stat(m.key).x>=3 || Bay.readyKeys().length>=Velocity.cap) continue;
       await Bay.load(m.key);
       if(Bay.engines.has(m.key)) Bay.crowned.add(m.key);
     }
