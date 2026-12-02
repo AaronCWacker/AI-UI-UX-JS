@@ -55,8 +55,20 @@ GLYPHS = {
   <ellipse cx="256" cy="206" rx="148" ry="46" transform="rotate(-18 256 206)" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="18 12" opacity=".8"/>
   <g transform="translate(366 150) rotate(-18)"><rect x="-14" y="-12" width="28" height="24" rx="5" fill="#ffd166"/><rect x="-46" y="-6" width="26" height="12" fill="#5ef0ff"/><rect x="20" y="-6" width="26" height="12" fill="#5ef0ff"/></g>
   <g fill="{a}"><rect x="206" y="314" width="34" height="36" rx="4" opacity=".75"/><rect x="240" y="296" width="34" height="54" rx="4" fill="#ffd166"/><rect x="274" y="324" width="34" height="26" rx="4" opacity=".55"/></g>""",
+ # voicejam: vinyl record with a bullseye label, gold studio mic, EQ bars, live REC dot
+ "jam": """<g><circle cx="270" cy="214" r="102" fill="#07070d" stroke="{a}" stroke-width="5"/>
+  <g fill="none" stroke="#2c2c44" stroke-width="3"><circle cx="270" cy="214" r="90"/><circle cx="270" cy="214" r="78"/><circle cx="270" cy="214" r="66"/><circle cx="270" cy="214" r="54"/></g>
+  <path d="M206 160a90 90 0 0 1 70-36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+  <circle cx="270" cy="214" r="36" fill="{a}"/><circle cx="270" cy="214" r="24" fill="#fff"/><circle cx="270" cy="214" r="13" fill="{a}"/><circle cx="270" cy="214" r="4" fill="#fff"/></g>
+  <g transform="rotate(-28 168 262)"><rect x="138" y="196" width="60" height="92" rx="30" fill="#ffd166" stroke="#fff" stroke-width="5"/>
+  <g stroke="#8a5f1c" stroke-width="3" opacity=".7"><line x1="146" y1="222" x2="190" y2="222"/><line x1="142" y1="240" x2="194" y2="240"/><line x1="142" y1="258" x2="194" y2="258"/><line x1="168" y1="200" x2="168" y2="284"/></g>
+  <rect x="160" y="288" width="16" height="48" rx="6" fill="#d8dde8"/><rect x="146" y="332" width="44" height="12" rx="6" fill="#d8dde8"/></g>
+  <g fill="#5ef0ff"><rect x="356" y="300" width="14" height="40" rx="4"/><rect x="376" y="280" width="14" height="60" rx="4"/><rect x="396" y="310" width="14" height="30" rx="4"/></g>
+  <circle cx="392" cy="104" r="18" fill="#ff3b5c" stroke="#fff" stroke-width="5"/>
+  <path d="M120 116l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#fff" opacity=".85"/>""",
 }
 APPS = [
+ {"slug": "Aarons-VoiceJam-17", "name": "Aaron's VoiceJam 17", "short": "VoiceJam 17", "code": "JAM", "accent": "#ff4fd8", "glyph": "jam", "bg": "#05070c"},
  {"slug": "Aarons-Voice-Atlas-Pilots-v16", "name": "Aaron's Voice Atlas Pilots v16 — Lag-Free Podium", "short": "Atlas Pilots", "code": "VAP", "accent": "#39ffb4", "glyph": "pilots", "bg": "#05070c"},
  {"slug": "Neon-Sky-Command-v5", "name": "Neon Sky Command v5 — Victory Defense", "short": "Sky Victory", "code": "NS5", "accent": "#ffd27a", "glyph": "sky", "bg": "#04060d"},
  {"slug": "Neon-Sky-Command-v4", "name": "Neon Sky Command v4 — Studio Defense", "short": "Sky Studio", "code": "NS4", "accent": "#ff4b5c", "glyph": "sky", "bg": "#04060d"},
