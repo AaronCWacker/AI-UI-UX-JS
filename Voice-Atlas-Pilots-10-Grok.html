@@ -889,7 +889,7 @@ const SpeechBus = {
       this.q = Math.max(0, this.q-1);
       if(this.q === 0) Ear.ungate();
       if(done) done(); };
-    u.onend = fin; u.onerror = fin;
+    u.onstart = ()=>{if(String(seed).startsWith('ai-'))Globe.showAnswer(seed.slice(3),text);}; u.onend = fin; u.onerror = fin;
     setTimeout(fin, 2500 + text.length*85);
     try{ speechSynthesis.resume(); }catch(e){}
     speechSynthesis.speak(u);
@@ -938,7 +938,7 @@ const Threads = {
     if(a.ms) bits.push('⏱ ' + (a.ms/1000).toFixed(1) + 's');
     card.innerHTML = `<span class="who">${bits.join(' · ')}</span>` + renderMD(a.md);
     if(t.el){ t.el.querySelector('.answers').appendChild(card); feedEl.scrollTop = feedEl.scrollHeight; }
-    if(a.first){
+    if(a.first && !Velocity.replay){
       Awards.win(a.label, a.emoji);
       particleBurst(card);
       Globe.fireworks(a.ownerZip3 || Me.zip3, 0xffd166);
@@ -1643,7 +1643,7 @@ const Bay = {
         const row = document.createElement('div'); row.className='rec-item';
         row.innerHTML = `<div class="meta" title="${esc(c.id)}">🔭 ${esc(c.id.split('/')[1])} · ${esc(c.params)} · ${(c.dl/1000).toFixed(0)}k⬇</div>`;
         const add = document.createElement('button'); add.textContent = '➕';
-        add.onclick = ()=>{ this.addCustom(c); add.textContent='✅'; add.disabled=true; };
+        add.onclick = async ()=>{ this.addCustom(c); const key='hx'+Voices.hash(c.id).toString(36); add.textContent='⬇️'; await this.load(key); add.textContent=this.engines.has(key)?'✅':'▶ Load'; };
         row.appendChild(add);
         box.appendChild(row);
       });
@@ -2738,7 +2738,7 @@ const Globe = { mode:'OFF', level:0, bootPct:0, focusCity:null, spinning:true, c
     requestAnimationFrame(frame);
     const stamp = performance.now(); if(stamp - (Globe.lastFrame||0) < 32) return; Globe.lastFrame=stamp;
     Telem.frames++;
-    const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+    const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
     Globe.level *= .985;
     const stateC = COLORS[Globe.mode] || COLORS.OFF;
     fillLight.color.setHex(stateC);
@@ -3187,7 +3187,7 @@ const Velocity = {
   },
   quality(q,a){const words=t=>new Set(t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]);const p=words(q),v=words(a);let overlap=0;p.forEach(w=>{if(v.has(w))overlap++});return Math.min(100,Math.round(35+Math.min(30,v.size*2)+35*overlap/Math.max(1,p.size)))},
   async race(text,tid,action){
-    if(this.running){if(this.pending)addTemp('sys','Older queued prompt superseded by newest prompt','sys');this.pending={text,tid,action};return}
+    if(this.running){if(this.pending){const old=this.pending;Threads.addAnswer(old.tid,{kind:'reflex',label:'ATLAS status',emoji:'🛰️',owner:Me.name,ownerEmoji:Me.emoji,md:'Superseded by a newer prompt.'})}this.pending={text,tid,action};return}
     this.running=true; const start=performance.now();
     try{
       const keys=Bay.readyKeys().filter(k=>!Bay.isBusy(k)&&this.stat(k).x<3).sort((a,b)=>this.rank(b)-this.rank(a)).slice(0,$('abToggle').checked?this.cap:1);
@@ -3235,7 +3235,7 @@ const inferred=/iPhone/.test(navigator.userAgent)?'iPhone':deviceEmoji()==='📲
 const chosen=Velocity.read('vap.velocity.device',inferred);$('velocityDevice').value=chosen;Me.name=chosen;Me.save();$('nameIn').value=chosen;
 $('velocityDevice').onchange=()=>{Me.name=$('velocityDevice').value;Velocity.write('vap.velocity.device',Me.name);Me.save();$('nameIn').value=Me.name;Net.pushState()};
 $('velocityCap').value=String(Velocity.cap);$('velocityCap').onchange=()=>{Velocity.cap=Number($('velocityCap').value);Velocity.write('vap.velocity.cap',Velocity.cap);while(Bay.readyKeys().length>Velocity.cap)Velocity.unload(Bay.readyKeys().at(-1),false);Velocity.render()};
-let muted=false;const oldSpeak=SpeechBus.speak.bind(SpeechBus);SpeechBus.speak=(seed,text,done)=>{if(muted||Velocity.replay){done?.();return}if(seed.startsWith('ai-'))Globe.showAnswer(seed.slice(3),text);oldSpeak(seed,text,done)};
+let muted=false;const oldSpeak=SpeechBus.speak.bind(SpeechBus);SpeechBus.speak=(seed,text,done)=>{if(muted||Velocity.replay){done?.();return}oldSpeak(seed,String(text).slice(0,300),done)};
 $('velocityAudio').onclick=()=>{muted=!muted;$('velocityAudio').textContent=muted?'🔇 Unmute':'🔊 Mute';if(muted&&window.speechSynthesis){speechSynthesis.cancel();SpeechBus.q=0;Ear.ungate()}};
 $('velocityHistory').onclick=()=>{const d=document.createElement('dialog');const close=document.createElement('button');close.textContent='Close';close.onclick=()=>d.close();const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=Velocity.history.map(h=>h.who+': '+h.text+'\n'+h.answers.map(a=>a.owner+' / '+a.label+': '+a.md).join('\n')).join('\n\n');d.append(close,pre);d.style.cssText='max-width:90vw;max-height:80vh;background:#101823;color:#eee;padding:16px';document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()};
 const oldLoad=Bay.load.bind(Bay);Bay.load=async k=>{if(Velocity.loading||Bay.engines.has(k))return;if(Velocity.stat(k).x>=3)return;if(Bay.readyKeys().length>=Velocity.cap){addTemp('sys','Switch off a model or select Race mode first','sys');return}Velocity.loading=true;let t=performance.now();try{await oldLoad(k);Velocity.stat(k).load=(performance.now()-t)/1000;Velocity.save()}finally{Velocity.loading=false;Velocity.render()}};
@@ -3243,6 +3243,7 @@ const oldKeys=Bay.readyKeys.bind(Bay);Bay.readyKeys=()=>oldKeys().filter(k=>Velo
 const oldAuto=Bay.setAuto.bind(Bay);Bay.setAuto=(k,on)=>{oldAuto(k,on);if(!on)Velocity.unload(k);else{Velocity.stat(k).x=0;Velocity.save()}Velocity.render()};
 const oldRender=Bay.render.bind(Bay);Bay.render=()=>{oldRender();Velocity.render()};
 const oldAward=Awards.win.bind(Awards);Awards.win=(...args)=>{if(!Velocity.replay)oldAward(...args)};
+const oldClear=Threads.clear.bind(Threads);Threads.clear=()=>{oldClear();Velocity.history=[];clearTimeout(Velocity.ht);Velocity.write('vap.velocity.wake',[])};
 const oldThread=Threads.newThread.bind(Threads);Threads.newThread=(...args)=>{const t=oldThread(...args);Velocity.record(t);return t};
 const oldAnswer=Threads.addAnswer.bind(Threads);Threads.addAnswer=(tid,a)=>{const t=Threads.map.get(tid);if(t?.answers.some(x=>x.label===a.label&&x.owner===a.owner&&x.md===a.md))return document.createElement('div');const card=oldAnswer(tid,a);Velocity.record(Threads.map.get(tid),a);return card};
 const oldHandle=Net.handle.bind(Net);Net.handle=m=>{if(m?.t==='velocity-history'){Velocity.merge(m.history);return}if(m?.t==='ask'&&Threads.map.has(m.tid))return;if(m?.t==='ans'&&Threads.map.get(m.tid)?.answers.some(a=>a.label===m.model&&a.owner===m.name&&a.md===m.body))return;oldHandle(m)};
