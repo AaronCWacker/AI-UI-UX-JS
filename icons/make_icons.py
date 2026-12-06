@@ -66,8 +66,28 @@ GLYPHS = {
   <g fill="#5ef0ff"><rect x="356" y="300" width="14" height="40" rx="4"/><rect x="376" y="280" width="14" height="60" rx="4"/><rect x="396" y="310" width="14" height="30" rx="4"/></g>
   <circle cx="392" cy="104" r="18" fill="#ff3b5c" stroke="#fff" stroke-width="5"/>
   <path d="M120 116l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#fff" opacity=".85"/>""",
+ # angels+saints wake: winged tarot card under a halo, a saint's cross-star on its face, Wake chat bubble
+ "tarot": """<ellipse cx="248" cy="104" rx="46" ry="12" fill="none" stroke="#ffd870" stroke-width="9"/>
+  <path d="M206 168c-52-40-96-18-104 52 26-10 54-8 84 6M290 168c52-40 96-18 104 52-26-10-54-8-84 6" fill="{a}" opacity=".85" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <g transform="rotate(-6 248 226)"><rect x="196" y="134" width="104" height="156" rx="12" fill="#0d1630" stroke="url(#gd)" stroke-width="8"/>
+  <rect x="208" y="146" width="80" height="132" rx="7" fill="none" stroke="{a}" stroke-width="3" opacity=".7"/>
+  <path d="M248 172l9 28 29 0-23 17 9 28-24-17-24 17 9-28-23-17 29 0z" fill="#ffd870"/></g>
+  <path d="M318 278h70a14 14 0 0 1 14 14v34a14 14 0 0 1-14 14h-38l-22 18v-18h-10a14 14 0 0 1-14-14v-34a14 14 0 0 1 14-14z" fill="#5ef0ff" stroke="#fff" stroke-width="5"/>
+  <g fill="#02060c"><circle cx="333" cy="309" r="6"/><circle cx="353" cy="309" r="6"/><circle cx="373" cy="309" r="6"/></g>""",
+ # arcana wake: one card split light/shadow — halo + wing on the left, horn on the right, star at the seam
+ "arcana": """<g transform="rotate(-5 256 226)">
+  <rect x="180" y="110" width="152" height="226" rx="16" fill="#0d1630" stroke="url(#gd)" stroke-width="9"/>
+  <path d="M256 118v210h-66a8 8 0 0 1-8-8V126a8 8 0 0 1 8-8z" fill="#ead194" opacity=".18"/>
+  <path d="M256 118v210h66a8 8 0 0 0 8-8V126a8 8 0 0 0-8-8z" fill="#b0305a" opacity=".28"/>
+  <ellipse cx="218" cy="160" rx="26" ry="8" fill="none" stroke="#ffd870" stroke-width="7"/>
+  <path d="M214 196c-30-10-40 18-30 52 10-12 20-16 32-14z" fill="#fff3c8" stroke="#ead194" stroke-width="3"/>
+  <path d="M286 176c6-22 26-30 36-26-14 6-20 18-18 34zM300 196c18-6 28 4 24 14" fill="none" stroke="#ff5d8a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M256 192l12 34 36 0-29 21 11 34-30-21-30 21 11-34-29-21 36 0z" fill="{a}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g>
+  <path d="M330 300h64a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-34l-20 16v-16h-10a14 14 0 0 1-14-14v-30a14 14 0 0 1 14-14z" fill="#84e5d2" stroke="#fff" stroke-width="5"/>
+  <g fill="#02060c"><circle cx="344" cy="329" r="5.5"/><circle cx="362" cy="329" r="5.5"/><circle cx="380" cy="329" r="5.5"/></g>""",
 }
 APPS = [
+ {"slug": "Arcana-Wake-v1", "name": "Arcana Wake v1 — Light vs Shadow", "short": "Arcana Wake v1", "code": "ARC", "accent": "#ffd870", "glyph": "arcana", "bg": "#080c16"},
  {"slug": "Aarons-VoiceJam-17", "name": "Aaron's VoiceJam 17", "short": "VoiceJam 17", "code": "JAM", "accent": "#ff4fd8", "glyph": "jam", "bg": "#05070c"},
  {"slug": "Aarons-Voice-Atlas-Pilots-v16", "name": "Aaron's Voice Atlas Pilots v16 — Lag-Free Podium", "short": "Atlas Pilots", "code": "VAP", "accent": "#39ffb4", "glyph": "pilots", "bg": "#05070c"},
  {"slug": "Neon-Sky-Command-v5", "name": "Neon Sky Command v5 — Victory Defense", "short": "Sky Victory", "code": "NS5", "accent": "#ffd27a", "glyph": "sky", "bg": "#04060d"},
