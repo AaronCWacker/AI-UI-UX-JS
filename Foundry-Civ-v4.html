@@ -838,7 +838,14 @@ function showEnd(){
 const Caps = { notes:[], push(s){ this.notes.push((Century.on ? Century.C.y : yq(G.t).s) + ' — ' + s); if(this.notes.length > 400) this.notes.shift(); } };
 
 /* ======================= 🎵 SONGS ======================= */
-const pickMime = () => { if(!window.MediaRecorder) return ''; for(const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']) if(MediaRecorder.isTypeSupported(m)) return m; return ''; };
+// H.264 High/Main level 4.0 first: Baseline 3.0 (avc1.42E01E) caps at 720×576, so big canvases came out black or were rejected by X.
+const MIMES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+const pickMime = () => window.MediaRecorder ? MIMES.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '' : '';
+// X-safe output size: even width/height, long side ≤ lim (frame 1280, screen 1920), never larger than the source
+const evenFit = (w, h, lim) => { const k = Math.min(1, lim / Math.max(w, h)); return [Math.max(2, Math.round(w * k / 2) * 2), Math.max(2, Math.round(h * k / 2) * 2)]; };
+async function verifyClip(blob){ return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(blob); let done = false; const fin = o => { if(done) return; done = true; URL.revokeObjectURL(u); res(o); };
+  v.muted = true; v.preload = 'auto'; v.onloadeddata = () => { try{ const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 32, 18); const d = g.getImageData(0, 0, 32, 18).data; let sm = 0; for(let i = 0; i < d.length; i += 4) sm += d[i] + d[i + 1] + d[i + 2]; fin({w:v.videoWidth, h:v.videoHeight, lum:sm / (d.length / 4) / 3}); }catch(e){ fin({w:v.videoWidth, h:v.videoHeight, lum:-1}); } };
+  v.onerror = () => fin(null); setTimeout(() => fin(undefined), 6000); v.src = u; }); }
 const ext = m => /mp4/.test(m) ? 'mp4' : 'webm';
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const DB = { db:null,
@@ -868,8 +875,10 @@ $('songNext').onclick = () => Song.next(); $('songPrev').onclick = () => Song.pr
 
 /* ======================= 🎬 RECORDING — frame or screen, 2 × 60 s, AutoPilot plays the whole game ======================= */
 const Comp = { cv:document.createElement('canvas'),
-  draw(){ const src = View.r.domElement, Wd = src.width, Hd = src.height, c = this.cv; if(c.width !== Wd || c.height !== Hd){ c.width = Wd; c.height = Hd; }
-    const x = c.getContext('2d'), k = Hd / 900, w = Wd / k; x.drawImage(src, 0, 0); x.save(); x.scale(k, k);
+  size(w, h){ this.cv.width = w; this.cv.height = h; const x = this.cv.getContext('2d', {alpha:false}); x.fillStyle = '#0a0f18'; x.fillRect(0, 0, w, h); },
+  draw(){ const scr = Rec.kind === 'screen' && Rec.svid, src = scr ? Rec.svid : View.r.domElement, c = this.cv, Wd = c.width, Hd = c.height;
+    const x = c.getContext('2d', {alpha:false}); try{ x.drawImage(src, 0, 0, Wd, Hd); }catch(e){} if(scr) return; // screen capture already shows the page UI
+    const k = Hd / 900, w = Wd / k; x.save(); x.scale(k, k);
     if(Century.on){ Century.hud(x, w); x.restore(); return; }
     const ab = unitCost('ab', (G.lastSold || {}).ab || 0);
     x.fillStyle = 'rgba(8,11,18,.78)'; x.fillRect(0, 0, w, 46);
@@ -888,25 +897,28 @@ const Rec = {
     if(this.run){ this.stop(true); return; }
     if(!window.MediaRecorder){ toast('This browser cannot record video'); return; }
     const dest = Song.ensure(), songOK = Song.list.length > 0; if(songOK){ Song.el.currentTime = 0; Song.el.play().catch(() => {}); } else toast('🎵 no song loaded — recording silent');
-    let vtrack;
-    try{ if(kind === 'screen'){ const ds = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:60, displaySurface:'browser'}, audio:false, preferCurrentTab:true, selfBrowserSurface:'include'}); vtrack = ds.getVideoTracks()[0]; vtrack.onended = () => { if(this.run) this.stop(true); }; }
-      else { Comp.draw(); vtrack = Comp.cv.captureStream(60).getVideoTracks()[0]; } }catch(e){ toast('Screen share cancelled'); Song.el.pause(); return; }
+    let vtrack; this.kind = kind;
+    try{ if(kind === 'screen'){ const ds = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30, max:60}, width:{ideal:1920, max:1920}, height:{ideal:1080, max:1200}, displaySurface:'browser'}, audio:false, preferCurrentTab:true, selfBrowserSurface:'include'});
+        this.ds = ds; const st = ds.getVideoTracks()[0]; st.onended = () => { if(this.run) this.stop(true); };
+        const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = ds; await v.play(); this.svid = v; const [w, h] = evenFit(v.videoWidth || 1920, v.videoHeight || 1080, 1920); Comp.size(w, h); }
+      else { this.svid = null; const cv = View.r.domElement, [w, h] = evenFit(cv.width, cv.height, 1280); Comp.size(w, h); }
+      Comp.draw(); vtrack = Comp.cv.captureStream(30).getVideoTracks()[0]; }catch(e){ toast('Screen share cancelled'); Song.el.pause(); this.kind = ''; return; }
     this.stream = new MediaStream([vtrack, ...dest.stream.getAudioTracks()]);
     UI.close(); Caps.notes = []; Auto.stop(); Century.start('rec', this.DUR / 100.4);
-    this.kind = kind; this.run = true; this.mime = pickMime(); this.clips = []; this.t0 = performance.now(); $('dlBoth').disabled = true;
+    this.kind = kind; this.run = true; this.mime = pickMime(); if(this.mime && !/mp4a/.test(this.mime)) toast('⚠ This browser cannot record AAC audio — X may reject the clip. Use desktop Chrome/Edge or Safari.'); this.clips = []; this.t0 = performance.now(); $('dlBoth').disabled = true;
     const b = $(kind === 'screen' ? 'recScreen' : 'recFrame'); b.classList.add('hot'); b.textContent = '⏹ Stop';
     this.take(1);
     this.tm1 = setTimeout(() => { this.endTake(); if(Song.list.length > 1) Song.next(true); else if(songOK){ Song.el.currentTime = 0; Song.el.play().catch(() => {}); } this.take(2); }, 60000);
     this.tm2 = setTimeout(() => { this.endTake(); this.stop(false); }, 120000);
   },
-  take(n){ const chunks = [], r = new MediaRecorder(this.stream, this.mime ? {mimeType:this.mime, videoBitsPerSecond:8e6, audioBitsPerSecond:192000} : {}); const tk = {n, r, n0:Caps.notes.length, song:Song.list.length ? Song.list[Song.i].name : 'silent', y0:Century.on ? Century.C.y : yq(G.t).s};
+  take(n){ const chunks = []; let r; try{ r = new MediaRecorder(this.stream, this.mime ? {mimeType:this.mime, videoBitsPerSecond:this.kind === 'screen' ? 10e6 : 8e6, audioBitsPerSecond:192000} : {}); }catch(e){ r = new MediaRecorder(this.stream); this.mime = r.mimeType || 'video/webm'; } const tk = {n, r, kind:this.kind, n0:Caps.notes.length, song:Song.list.length ? Song.list[Song.i].name : 'silent', y0:Century.on ? Century.C.y : yq(G.t).s};
     r.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
-    r.onstop = async () => { const base = APP + '-' + this.kind + '-minute' + n + '-' + stamp(), blob = new Blob(chunks, {type:this.mime || 'video/webm'}), name = base + '.' + ext(this.mime), shown = Caps.notes.slice(tk.n0, tk.n1);
+    r.onstop = async () => { const base = APP + '-' + tk.kind + '-minute' + n + '-' + stamp(), blob = new Blob(chunks, {type:(r.mimeType || this.mime || 'video/webm').split(';')[0]}), name = base + '.' + ext(r.mimeType || this.mime), shown = Caps.notes.slice(tk.n0, tk.n1);
       const md = '# Foundry Civ v4 — minute ' + n + '\n\n**Years:** ' + tk.y0 + ' → ' + tk.y1 + '  \n**Song:** ' + tk.song + '\n\n## Headlines on screen\n' + shown.map(s => '- ' + s).join('\n') + '\n\n**Play:** ' + URL_APP + '\n\n#' + (n === 1 ? 'indiegame' : 'threejs') + '\n';
-      await Gallery.save(blob, name, 'video'); await Gallery.save(new Blob([md], {type:'text/markdown'}), base + '.md', 'note'); this.clips.push({blob, name}); download(blob, name); $('dlBoth').disabled = false; this.posts(n, shown); toast('💾 minute ' + n + ' saved: ' + name); };
-    r.start(1000); this.cur = tk; $('recInfo').textContent = '⏺ REC minute ' + n + '/2 · ♪ ' + tk.song; },
+      await Gallery.save(blob, name, 'video'); await Gallery.save(new Blob([md], {type:'text/markdown'}), base + '.md', 'note'); this.clips.push({blob, name}); download(blob, name); $('dlBoth').disabled = false; this.posts(n, shown); const chk = await verifyClip(blob); toast(chk && chk.w ? '💾 minute ' + n + ' saved ✓ ' + chk.w + '×' + chk.h + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB' + (chk.lum === 0 ? ' · ⚠ black frame' : '') : '💾 minute ' + n + ' saved: ' + name + (chk === null ? ' · ⚠ this browser cannot decode it' : '')); };
+    r.onerror = e => toast('Recorder error · ' + ((e.error && e.error.name) || 'unknown')); r.start(); this.cur = tk; $('recInfo').textContent = '⏺ REC minute ' + n + '/2 · ♪ ' + tk.song; },
   endTake(){ const t = this.cur; if(!t) return; t.n1 = Caps.notes.length; t.y1 = Century.on ? Century.C.y : yq(G.t).s; if(t.r.state !== 'inactive') t.r.stop(); this.cur = null; },
-  stop(user){ clearTimeout(this.tm1); clearTimeout(this.tm2); if(user) this.endTake(); this.run = false; Auto.stop(); Song.el.pause(); if(Century.mode === 'rec') Century.mode = 'idle'; if(this.stream){ this.stream.getVideoTracks().forEach(t => t.stop()); this.stream = null; }
+  stop(user){ clearTimeout(this.tm1); clearTimeout(this.tm2); if(user) this.endTake(); this.run = false; Auto.stop(); Song.el.pause(); if(Century.mode === 'rec') Century.mode = 'idle'; if(this.stream){ this.stream.getVideoTracks().forEach(t => t.stop()); this.stream = null; } if(this.ds){ this.ds.getTracks().forEach(t => t.stop()); this.ds = null; } this.svid = null; this.kind = '';
     $('recFrame').classList.remove('hot'); $('recScreen').classList.remove('hot'); $('recFrame').textContent = '🎬 Frame Rec + Play'; $('recScreen').textContent = '🖥 Screen Rec + Play'; $('timer').textContent = '2:00';
     $('recInfo').textContent = user ? 'Stopped — partial clip saved.' : '✅ Two 1-minute MP4s saved + downloaded · X posts in 🎬 Studio'; },
   tick(){ if(!this.run) return; const left = Math.max(0, this.DUR - (performance.now() - this.t0) / 1000); $('timer').textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); },
@@ -951,7 +963,7 @@ const Mixer = {
     if(!vit || !Song.list.length){ toast('Pick a video and load a song'); return; }
     const v = document.createElement('video'); v.src = URL.createObjectURL(vit.blob); v.muted = true; v.playsInline = true; await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
     const ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await Song.list[Song.i].blob.arrayBuffer()), dur = buf.duration, cv = document.createElement('canvas');
-    cv.width = v.videoWidth || 1280; cv.height = v.videoHeight || 720; const x = cv.getContext('2d'), dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = buf; src.connect(dest); src.connect(ac.destination);
+    [cv.width, cv.height] = evenFit(v.videoWidth || 1280, v.videoHeight || 720, 1920); const x = cv.getContext('2d'), dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = buf; src.connect(dest); src.connect(ac.destination);
     const stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); const mime = pickMime(), chunks = [], rec = new MediaRecorder(stream, mime ? {mimeType:mime} : {});
     rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); }; const vd = v.duration || 1; let dir = 1, cut = 0; const t0 = performance.now(); v.loop = mode !== 'ping'; await v.play().catch(() => {}); rec.start(1000); src.start();
     if($('mixStat')) $('mixStat').textContent = '🎚 mixing ' + mode + ' · ' + dur.toFixed(0) + 's…';
@@ -1368,7 +1380,7 @@ let lastT = 0;
 function loop(t){
   requestAnimationFrame(loop); const dt = Math.min(.05, ((t - lastT) / 1000) || .016); lastT = t;
   if(Auto.on){ Auto.timer += dt; if(Auto.timer >= Auto.period){ Auto.timer = 0; Auto.step(); Telem.turns++; } }
-  Rec.tick(); Century.tick(dt); Idle.tick(); View.update(dt, t / 1000); if(Rec.run && Rec.kind === 'frame') Comp.draw();
+  Rec.tick(); Century.tick(dt); Idle.tick(); View.update(dt, t / 1000); if(Rec.run) Comp.draw();
   Telem.frames++; Telem.fx += View.ships.length + View.trucks.length;
 }
 (async function boot(){
