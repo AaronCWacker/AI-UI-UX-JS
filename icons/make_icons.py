@@ -122,8 +122,18 @@ GLYPHS = {
   <circle cx="256" cy="186" r="22" fill="none" stroke="#ffd870" stroke-width="5"/><circle cx="256" cy="190" r="11" fill="#d7ae8b"/>
   <path d="M236 248q20-36 40 0v24h-40z" fill="#5c8278"/>
   <circle cx="214" cy="132" r="20" fill="#1a1230" stroke="#fff" stroke-width="4"/><text x="214" y="140" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="22" fill="#fff">+4</text>""",
+ # saints strike: fan of bright suit cards split by a lightning bolt (the gap strike)
+ "strikefan": """<g stroke="#fff" stroke-width="6">
+  <rect x="150" y="150" width="110" height="170" rx="14" fill="#ef4b3c" transform="rotate(-22 256 330)"/>
+  <rect x="176" y="140" width="110" height="170" rx="14" fill="#2f8cff" transform="rotate(-7 256 330)"/>
+  <rect x="206" y="140" width="110" height="170" rx="14" fill="#e0ac14" transform="rotate(8 256 330)"/>
+  <rect x="226" y="150" width="110" height="170" rx="14" fill="#2fa856" transform="rotate(23 256 330)"/></g>
+  <text x="196" y="188" font-family="system-ui" font-weight="900" font-size="40" fill="#fff" transform="rotate(-7 256 330)">3</text>
+  <text x="290" y="188" font-family="system-ui" font-weight="900" font-size="40" fill="#fff" transform="rotate(8 256 330)">8</text>
+  <path d="M276 96l-58 132h44l-26 120 86-156h-48l34-96z" fill="#ffd870" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>""",
 }
 APPS = [
+ {"slug": "Saints-Strike-v5", "name": "Saints Strike v5 — Match, Sets and Gap Strikes", "short": "Saints Strike v5", "code": "SS5", "accent": "#ef4b3c", "glyph": "strikefan", "bg": "#0c2124"},
  {"slug": "Saints-Match-v4", "name": "Saints Match v4 — Match the Color or Number", "short": "Saints Match v4", "code": "SM4", "accent": "#e0ac14", "glyph": "matchfan", "bg": "#0c2124"},
  {"slug": "Duet-Sync-v1", "name": "Duet Sync v1 — Coupled Learners at 10 ms", "short": "Duet Sync v1", "code": "DUO", "accent": "#ffd27a", "glyph": "duet", "bg": "#05070c"},
  {"slug": "Arcana-Wake-v1", "name": "Arcana Wake v1 — Light vs Shadow", "short": "Arcana Wake v1", "code": "ARC", "accent": "#ffd870", "glyph": "arcana", "bg": "#080c16"},
