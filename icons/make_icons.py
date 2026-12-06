@@ -85,8 +85,16 @@ GLYPHS = {
   <path d="M256 192l12 34 36 0-29 21 11 34-30-21-30 21 11-34-29-21 36 0z" fill="{a}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g>
   <path d="M330 300h64a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-34l-20 16v-16h-10a14 14 0 0 1-14-14v-30a14 14 0 0 1 14-14z" fill="#84e5d2" stroke="#fff" stroke-width="5"/>
   <g fill="#02060c"><circle cx="344" cy="329" r="5.5"/><circle cx="362" cy="329" r="5.5"/><circle cx="380" cy="329" r="5.5"/></g>""",
+ # duet sync: two voice orbs, two waves merging into one bright line, 10 ms tick marks
+ "duet": """<circle cx="168" cy="214" r="62" fill="#ff7ad9" opacity=".22" stroke="#ff7ad9" stroke-width="8"/>
+  <circle cx="344" cy="214" r="62" fill="#5ef0ff" opacity=".22" stroke="#5ef0ff" stroke-width="8"/>
+  <path d="M106 214c30-70 60-70 75 0s45 70 75 0 45-70 75 0 45 70 75 0" fill="none" stroke="#ff7ad9" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+  <path d="M106 214c30-58 60-58 75 0s45 58 75 0 45-58 75 0 45 58 75 0" fill="none" stroke="#5ef0ff" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+  <circle cx="256" cy="214" r="18" fill="#fff"/><circle cx="256" cy="214" r="34" fill="none" stroke="{a}" stroke-width="5"/>
+  <g stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"><line x1="196" y1="318" x2="196" y2="334"/><line x1="226" y1="318" x2="226" y2="334"/><line x1="256" y1="312" x2="256" y2="340"/><line x1="286" y1="318" x2="286" y2="334"/><line x1="316" y1="318" x2="316" y2="334"/></g>""",
 }
 APPS = [
+ {"slug": "Duet-Sync-v1", "name": "Duet Sync v1 — Coupled Learners at 10 ms", "short": "Duet Sync v1", "code": "DUO", "accent": "#ffd27a", "glyph": "duet", "bg": "#05070c"},
  {"slug": "Arcana-Wake-v1", "name": "Arcana Wake v1 — Light vs Shadow", "short": "Arcana Wake v1", "code": "ARC", "accent": "#ffd870", "glyph": "arcana", "bg": "#080c16"},
  {"slug": "Aarons-VoiceJam-17", "name": "Aaron's VoiceJam 17", "short": "VoiceJam 17", "code": "JAM", "accent": "#ff4fd8", "glyph": "jam", "bg": "#05070c"},
  {"slug": "Aarons-Voice-Atlas-Pilots-v16", "name": "Aaron's Voice Atlas Pilots v16 — Lag-Free Podium", "short": "Atlas Pilots", "code": "VAP", "accent": "#39ffb4", "glyph": "pilots", "bg": "#05070c"},
