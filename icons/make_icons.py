@@ -131,8 +131,18 @@ GLYPHS = {
   <text x="196" y="188" font-family="system-ui" font-weight="900" font-size="40" fill="#fff" transform="rotate(-7 256 330)">3</text>
   <text x="290" y="188" font-family="system-ui" font-weight="900" font-size="40" fill="#fff" transform="rotate(8 256 330)">8</text>
   <path d="M276 96l-58 132h44l-26 120 86-156h-48l34-96z" fill="#ffd870" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>""",
+ # saints studio: bright suit-card fan with a red REC dot and an X-post play triangle
+ "studiofan": """<g stroke="#fff" stroke-width="6">
+  <rect x="140" y="160" width="104" height="160" rx="14" fill="#ef4b3c" transform="rotate(-22 240 330)"/>
+  <rect x="166" y="150" width="104" height="160" rx="14" fill="#2f8cff" transform="rotate(-7 240 330)"/>
+  <rect x="196" y="150" width="104" height="160" rx="14" fill="#e0ac14" transform="rotate(8 240 330)"/>
+  <rect x="216" y="160" width="104" height="160" rx="14" fill="#2fa856" transform="rotate(23 240 330)"/></g>
+  <rect x="250" y="104" width="160" height="110" rx="18" fill="#0c2124" stroke="#fff" stroke-width="7"/>
+  <path d="M314 132l40 27-40 27z" fill="#fff"/>
+  <circle cx="392" cy="122" r="22" fill="#ff3b5c" stroke="#fff" stroke-width="5"/>""",
 }
 APPS = [
+ {"slug": "Saints-Studio-v6", "name": "Saints Studio v6 — Match, Strike and Record", "short": "Saints Studio v6", "code": "SS6", "accent": "#ff3b5c", "glyph": "studiofan", "bg": "#0c2124"},
  {"slug": "Saints-Strike-v5", "name": "Saints Strike v5 — Match, Sets and Gap Strikes", "short": "Saints Strike v5", "code": "SS5", "accent": "#ef4b3c", "glyph": "strikefan", "bg": "#0c2124"},
  {"slug": "Saints-Match-v4", "name": "Saints Match v4 — Match the Color or Number", "short": "Saints Match v4", "code": "SM4", "accent": "#e0ac14", "glyph": "matchfan", "bg": "#0c2124"},
  {"slug": "Duet-Sync-v1", "name": "Duet Sync v1 — Coupled Learners at 10 ms", "short": "Duet Sync v1", "code": "DUO", "accent": "#ffd27a", "glyph": "duet", "bg": "#05070c"},
