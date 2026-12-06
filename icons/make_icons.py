@@ -92,8 +92,39 @@ GLYPHS = {
   <path d="M106 214c30-58 60-58 75 0s45 58 75 0 45-58 75 0 45 58 75 0" fill="none" stroke="#5ef0ff" stroke-width="9" stroke-linecap="round" opacity=".9"/>
   <circle cx="256" cy="214" r="18" fill="#fff"/><circle cx="256" cy="214" r="34" fill="none" stroke="{a}" stroke-width="5"/>
   <g stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"><line x1="196" y1="318" x2="196" y2="334"/><line x1="226" y1="318" x2="226" y2="334"/><line x1="256" y1="312" x2="256" y2="340"/><line x1="286" y1="318" x2="286" y2="334"/><line x1="316" y1="318" x2="316" y2="334"/></g>""",
+ # saints wake: illuminated arched saint card with halo, a fanned trick behind, Wake bubble
+ "saintcard": """<g transform="rotate(-12 236 236)"><rect x="168" y="126" width="128" height="196" rx="12" fill="#163a3c" stroke="#b4945c" stroke-width="5" opacity=".8"/></g>
+  <g transform="rotate(10 290 236)"><rect x="226" y="126" width="128" height="196" rx="12" fill="#1c4446" stroke="#b4945c" stroke-width="5" opacity=".85"/></g>
+  <rect x="194" y="112" width="132" height="212" rx="14" fill="#0c2124" stroke="url(#gd)" stroke-width="8"/>
+  <path d="M210 300V190q0-48 50-64q50 16 50 64v110z" fill="#213c3d" stroke="#ead19b" stroke-width="3"/>
+  <circle cx="260" cy="188" r="30" fill="none" stroke="#ffd870" stroke-width="6"/><circle cx="260" cy="192" r="15" fill="#d7ae8b"/>
+  <path d="M232 262q28-46 56 0v38h-56z" fill="{a}"/>
+  <text x="212" y="146" font-family="Georgia,serif" font-size="22" font-weight="700" fill="#fff3c8">✦</text>
+  <path d="M332 292h62a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-34l-20 16v-16h-8a14 14 0 0 1-14-14v-30a14 14 0 0 1 14-14z" fill="#9cf0bf" stroke="#fff" stroke-width="5"/>
+  <g fill="#02060c"><circle cx="346" cy="321" r="5.5"/><circle cx="364" cy="321" r="5.5"/><circle cx="382" cy="321" r="5.5"/></g>""",
+ # saints battle: crossed swords behind an illuminated arched saint card, spirit heart badge
+ "battlecard": """<g stroke-linecap="round"><path d="M150 360L362 118" stroke="#d9dee8" stroke-width="12"/><path d="M362 360L150 118" stroke="#d9dee8" stroke-width="12"/>
+  <path d="M178 300l34 34M300 334l34-34" stroke="#b4945c" stroke-width="14"/></g>
+  <rect x="194" y="112" width="124" height="200" rx="14" fill="#0c2124" stroke="url(#gd)" stroke-width="8"/>
+  <path d="M209 292V188q0-46 47-61q47 15 47 61v104z" fill="#213c3d" stroke="#ead19b" stroke-width="3"/>
+  <circle cx="256" cy="186" r="28" fill="none" stroke="#ffd870" stroke-width="6"/><circle cx="256" cy="190" r="14" fill="#d7ae8b"/>
+  <path d="M230 256q26-42 52 0v36h-52z" fill="{a}"/>
+  <path d="M352 300c-14-24-50-8-30 22l30 26 30-26c20-30-16-46-30-22z" fill="#ff5d73" stroke="#fff" stroke-width="5"/>""",
+ # saints match: fan of four bright suit-colored cards, a wild rainbow card on top
+ "matchfan": """<g stroke="#fff" stroke-width="6">
+  <rect x="150" y="150" width="110" height="170" rx="14" fill="#ef4b3c" transform="rotate(-24 256 330)"/>
+  <rect x="170" y="140" width="110" height="170" rx="14" fill="#2f8cff" transform="rotate(-8 256 330)"/>
+  <rect x="200" y="140" width="110" height="170" rx="14" fill="#e0ac14" transform="rotate(8 256 330)"/>
+  <rect x="222" y="150" width="110" height="170" rx="14" fill="#2fa856" transform="rotate(24 256 330)"/></g>
+  <defs><linearGradient id="rb" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ef4b3c"/><stop offset=".33" stop-color="#e0ac14"/><stop offset=".66" stop-color="#2fa856"/><stop offset="1" stop-color="#2f8cff"/></linearGradient></defs>
+  <rect x="200" y="118" width="112" height="176" rx="14" fill="url(#rb)" stroke="#fff" stroke-width="7"/>
+  <rect x="214" y="132" width="84" height="148" rx="9" fill="#0c2124"/>
+  <circle cx="256" cy="186" r="22" fill="none" stroke="#ffd870" stroke-width="5"/><circle cx="256" cy="190" r="11" fill="#d7ae8b"/>
+  <path d="M236 248q20-36 40 0v24h-40z" fill="#5c8278"/>
+  <circle cx="214" cy="132" r="20" fill="#1a1230" stroke="#fff" stroke-width="4"/><text x="214" y="140" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="22" fill="#fff">+4</text>""",
 }
 APPS = [
+ {"slug": "Saints-Match-v4", "name": "Saints Match v4 — Match the Color or Number", "short": "Saints Match v4", "code": "SM4", "accent": "#e0ac14", "glyph": "matchfan", "bg": "#0c2124"},
  {"slug": "Duet-Sync-v1", "name": "Duet Sync v1 — Coupled Learners at 10 ms", "short": "Duet Sync v1", "code": "DUO", "accent": "#ffd27a", "glyph": "duet", "bg": "#05070c"},
  {"slug": "Arcana-Wake-v1", "name": "Arcana Wake v1 — Light vs Shadow", "short": "Arcana Wake v1", "code": "ARC", "accent": "#ffd870", "glyph": "arcana", "bg": "#080c16"},
  {"slug": "Aarons-VoiceJam-17", "name": "Aaron's VoiceJam 17", "short": "VoiceJam 17", "code": "JAM", "accent": "#ff4fd8", "glyph": "jam", "bg": "#05070c"},
