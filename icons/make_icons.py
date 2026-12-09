@@ -140,8 +140,18 @@ GLYPHS = {
   <rect x="250" y="104" width="160" height="110" rx="18" fill="#0c2124" stroke="#fff" stroke-width="7"/>
   <path d="M314 132l40 27-40 27z" fill="#fff"/>
   <circle cx="392" cy="122" r="22" fill="#ff3b5c" stroke="#fff" stroke-width="5"/>""",
+ # saints snap: bright suit-card fan under a camera with Paint-style crop corners
+ "snapfan": """<g stroke="#fff" stroke-width="6">
+  <rect x="140" y="190" width="100" height="150" rx="14" fill="#ef4b3c" transform="rotate(-20 240 350)"/>
+  <rect x="166" y="182" width="100" height="150" rx="14" fill="#2f8cff" transform="rotate(-6 240 350)"/>
+  <rect x="194" y="182" width="100" height="150" rx="14" fill="#e0ac14" transform="rotate(8 240 350)"/>
+  <rect x="214" y="190" width="100" height="150" rx="14" fill="#2fa856" transform="rotate(22 240 350)"/></g>
+  <rect x="236" y="98" width="170" height="118" rx="20" fill="#0c2124" stroke="#fff" stroke-width="7"/><rect x="262" y="84" width="48" height="22" rx="6" fill="#fff"/>
+  <circle cx="321" cy="157" r="34" fill="none" stroke="#fff" stroke-width="8"/><circle cx="321" cy="157" r="16" fill="#2f8cff"/>
+  <g fill="none" stroke="#ffd870" stroke-width="9" stroke-linecap="square"><path d="M120 150v-34h34"/><path d="M432 380v34h-34"/></g>""",
 }
 APPS = [
+ {"slug": "Saints-Snap-v7", "name": "Saints Snap v7 — Hotkey Snapshot and Crop", "short": "Saints Snap v7", "code": "SS7", "accent": "#2f8cff", "glyph": "snapfan", "bg": "#0c2124"},
  {"slug": "Saints-Studio-v6", "name": "Saints Studio v6 — Match, Strike and Record", "short": "Saints Studio v6", "code": "SS6", "accent": "#ff3b5c", "glyph": "studiofan", "bg": "#0c2124"},
  {"slug": "Saints-Strike-v5", "name": "Saints Strike v5 — Match, Sets and Gap Strikes", "short": "Saints Strike v5", "code": "SS5", "accent": "#ef4b3c", "glyph": "strikefan", "bg": "#0c2124"},
  {"slug": "Saints-Match-v4", "name": "Saints Match v4 — Match the Color or Number", "short": "Saints Match v4", "code": "SM4", "accent": "#e0ac14", "glyph": "matchfan", "bg": "#0c2124"},
