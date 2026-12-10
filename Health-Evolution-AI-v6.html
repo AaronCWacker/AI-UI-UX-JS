@@ -776,13 +776,30 @@ const Cam = {
 };
 
 /* ---------- voice ---------- */
-const Voice = { on:false, rate:1.05, v:null, busy:false, t0:0,
+const Voice = { on:false, rate:1.05, v:null,
   init(){ const fill = () => { const vs = speechSynthesis.getVoices(); if(!vs.length) return; const sel = $('voiceSel'), norm = l => (l || '').replace('_', '-').toLowerCase(); let html = '', first = null, n = 0;
       SPLIT.forEach(k => { const langs = VLANG[k].map(norm), list = vs.filter(v => langs.includes(norm(v.lang))); html += '<optgroup label="' + CTRY[k].f + ' ' + CTRY[k].n + '">' + (list.length ? list.map(v => '<option value="' + esc(v.name) + '">' + CTRY[k].f + ' ' + esc(v.name.replace(/^(Microsoft|Google) /, '').slice(0, 24)) + ' · ' + v.lang + '</option>').join('') : '<option disabled>— no native voice on this device —</option>') + '</optgroup>'; n += list.length; if(!first && list.length) first = list.find(v => /Google US|Samantha|Aria|Jenny|Natural/i.test(v.name)) || list[0]; });
       sel.innerHTML = html; this.count = n; let saved = null; try{ saved = localStorage.getItem('heai5.voice'); }catch(err){} const pick = vs.find(v => v.name === saved) || first; if(pick){ sel.value = pick.name; this.v = pick; } };
     if(window.speechSynthesis){ fill(); speechSynthesis.onvoiceschanged = fill; $('voiceSel').onchange = () => { this.v = speechSynthesis.getVoices().find(v => v.name === $('voiceSel').value) || null; try{ localStorage.setItem('heai5.voice', $('voiceSel').value); }catch(err){} }; } else { $('bVoice').disabled = true; $('voiceSel').style.display = 'none'; } },
-  say(t){ if(!this.on || !window.speechSynthesis || S.mode === 'rec') return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = this.rate; if(this.v) u.voice = this.v; this.busy = true; this.t0 = performance.now(); u.onend = u.onerror = () => { this.busy = false; }; speechSynthesis.speak(u); },
-  stop(){ if(window.speechSynthesis) speechSynthesis.cancel(); this.busy = false; } };
+  // Robust read-aloud (Android/Fold-safe): sentence-sized utterances queued one after another, a pause after cancel()
+  // before speaking, utterances held in memory (Chrome can GC them and drop onend), and a watchdog if onend never fires.
+  q:[], cur:null, gen:0, wd:0, until:0, t0:0,
+  chunks(t){ const out = []; String(t).replace(/\s+/g, ' ').trim().split(/(?<=[.!?;])\s+/).forEach(s => { while(s.length > 170){ let k = s.lastIndexOf(',', 170); if(k < 40) k = s.lastIndexOf(' ', 170); if(k < 40) k = 170; out.push(s.slice(0, k + 1).trim()); s = s.slice(k + 1).trim(); } if(s) out.push(s); }); return out; },
+  say(t){ if(!this.on || !window.speechSynthesis || S.mode === 'rec' || S.mode === 'run') return; const g = ++this.gen, parts = this.chunks(t), ss = speechSynthesis;
+    clearTimeout(this.wd); this.q = parts; this.cur = null; this.t0 = performance.now(); this.until = performance.now() + 900;
+    const go = () => { if(g === this.gen) this.next(g); };
+    if(ss.speaking || ss.pending){ ss.cancel(); setTimeout(go, 160); } else setTimeout(go, 30); },
+  next(g){ if(g !== this.gen) return; clearTimeout(this.wd); const s = this.q.shift(); if(!s){ this.cur = null; this.until = performance.now() + 250; return; }
+    const u = new SpeechSynthesisUtterance(s); u.rate = this.rate; if(this.v){ u.voice = this.v; u.lang = this.v.lang; } else u.lang = 'en-US';
+    this.cur = u; this.keep = (this.keep || []).concat(u).slice(-8); let done = false;
+    const fin = () => { if(done) return; done = true; clearTimeout(this.wd); setTimeout(() => this.next(g), 60); };
+    u.onend = fin; u.onerror = fin;
+    const est = 1800 + s.split(' ').length * 460 / Math.max(.4, this.rate);
+    const watch = () => { if(done || g !== this.gen) return; if(speechSynthesis.speaking && performance.now() - st < est * 3) this.wd = setTimeout(watch, 600); else fin(); };
+    const st = performance.now(); this.wd = setTimeout(watch, est); speechSynthesis.speak(u); },
+  isBusy(){ if(!this.on || !window.speechSynthesis) return false; return this.q.length > 0 || !!this.cur || speechSynthesis.speaking || speechSynthesis.pending || performance.now() < this.until; },
+  get busy(){ return this.isBusy(); },
+  stop(){ this.gen++; this.q = []; this.cur = null; clearTimeout(this.wd); this.until = 0; if(window.speechSynthesis) speechSynthesis.cancel(); } };
 
 /* ---------- timeline driver ---------- */
 // each innovation: hop there (≤1 s, year rolls during the hop) → hold ~2 s at 1× so you can feel it → next
@@ -792,7 +809,7 @@ function yearStep(){ const t = S.yTw; if(!t) return; const f = clamp((performanc
 function liveStep(dt){
   if(!S.play || Magic.on) return;
   yearStep();
-  if(S.hold > 0){ S.hold -= dt; if(Voice.on && Voice.busy && performance.now() - Voice.t0 < 40000) S.hold = Math.max(S.hold, .05); return; }
+  if(S.hold > 0){ S.hold -= dt; if(Voice.on && Voice.isBusy() && performance.now() - Voice.t0 < 90000) S.hold = Math.max(S.hold, .05); return; }
   const nb = BOUNDS().find(b => !S.mdone.has(b));
   if(nb !== undefined && S.scen){ let j = S.idx; while(j < EV.length && !okEv(EV[j])) j++; if(j >= EV.length || EV[j].y >= nb){ S.mdone.add(nb); S.yTw = null; S.y = nb; UI.hud(); Magic.show(false, nb - 1); return; } }
   while(S.idx < EV.length && !okEv(EV[S.idx])) S.idx++;
@@ -857,8 +874,8 @@ const Magic = { on:false, t0:0, DUR:10000, eoy:2026, opts:[], chosen:-1,
     $('mgrid').querySelectorAll('[data-v]').forEach(d => d.onclick = ev => { ev.stopPropagation(); this.vote(+d.dataset.v); });
     $('magic').classList.add('show'); Caps.push('🪄 Magic Button — EOY ' + this.eoy + ' vote: ' + this.opts.map((o, i) => (i + 1) + ') ' + o[1]).join(' · '));
     if(!rec) Voice.say('Magic Button. End of year ' + this.eoy + ' wish. Vote one through six. ' + this.opts.map((o, i) => (i + 1) + ', ' + o[1]).join('. '));
-    clearTimeout(this.tm); this.tm = setTimeout(() => this.hide(), this.DUR); },
-  vote(i){ if(!this.on || this.chosen >= 0 || !this.opts[i]) return; this.chosen = i; const y = this.eoy + 1; VOTES[y] = i; VHIST.push({at:new Date().toISOString(), eoy:this.eoy, n:i + 1, t:this.opts[i][1], e:this.opts[i][0]}); saveVotes();
+    clearTimeout(this.tm); const t0 = performance.now(), check = () => { if(!this.on || this.chosen >= 0) return; if(!rec && Voice.isBusy() && performance.now() - t0 < 70000){ this.tm = setTimeout(check, 500); return; } this.hide(); }; this.tm = setTimeout(check, this.DUR); },
+  vote(i){ if(!this.on || this.chosen >= 0 || !this.opts[i]) return; this.chosen = i; Voice.stop(); const y = this.eoy + 1; VOTES[y] = i; VHIST.push({at:new Date().toISOString(), eoy:this.eoy, n:i + 1, t:this.opts[i][1], e:this.opts[i][0]}); saveVotes();
     $('mgrid').querySelectorAll('.mc').forEach((d, k) => d.classList.toggle(k === i ? 'win' : 'lose', true)); $('mcount').textContent = '✅ #' + (i + 1);
     Caps.push('🗳 Crowd chose #' + (i + 1) + ' ' + this.opts[i][1] + ' for ' + y); toast('🗳 Crowd chose #' + (i + 1) + ' — ' + this.opts[i][1] + ' grows in ' + y); UI.votes();
     clearTimeout(this.tm); this.tm = setTimeout(() => this.hide(), 1400); },
@@ -962,7 +979,7 @@ $('restart').onclick = () => { if(S.mode !== 'rec') restart(); };
 $('tl').oninput = () => { if(S.mode === 'rec') return; if(S.mode === 'run') RunPlan.stop(); S.manualE = null; S.y = +$('tl').value; S.hold = 0; S.yTw = null; resetDone(); Voice.stop(); recompute(); };
 const setRate = () => { S.speed = Math.pow(2, +$('rate').value); $('rateV').textContent = S.speed.toFixed(S.speed < 1 ? 2 : 1) + '×'; };
 $('rate').oninput = setRate; setRate();
-$('bVoice').onclick = () => { Voice.on = !Voice.on; $('bVoice').classList.toggle('on', Voice.on); if(!Voice.on) Voice.stop(); else { const e = S.curL || S.curR; Voice.say(e ? Math.floor(e.y) + '. ' + e.t + '. ' + e.org + '. ' + e.d : 'Read aloud on. Press play to start the century.'); } };
+$('bVoice').onclick = () => { Voice.on = !Voice.on; $('bVoice').classList.toggle('on', Voice.on); if(!Voice.on) Voice.stop(); else { const e = S.curL || S.curR; Voice.say(e ? (e.s ? 'Prediction, ' + e.lk + ' percent likely. ' : '') + ymLabel(e.y) + '. ' + (CTRY[e.c] || {}).n + '. ' + e.t + '. ' + e.org + '. ' + e.d + ' What it means: ' + e.r : 'Read aloud on. Press play to start the century.'); } };
 $('vrate').oninput = () => { Voice.rate = +$('vrate').value; $('vrateV').textContent = Voice.rate.toFixed(2); };
 $('bHelp').onclick = () => {
   UI.modalKind = 'help'; $('win').innerHTML = '<h2><span>❓ Health Evolution AI v6 — Prediction Tree Edition</span><button id="mClose">✖</button></h2>' +
@@ -1007,7 +1024,7 @@ function loop(now){
   globe.rotation.y = 0;
   const W = innerWidth, H = innerHeight;
   if(S.split){ renderView(camA, 0, 0, W / 2, H, S.curL); renderView(camB, W / 2, 0, W / 2, H, S.curR); } else renderView(camA, 0, 0, W, H, S.curL);
-  labels(); if(Magic.on){ $('mprog').firstChild.style.width = (Magic.prog() * 100) + '%'; if(Magic.chosen < 0) $('mcount').textContent = Math.ceil(Magic.left() / 1000); }
+  labels(); if(Magic.on){ $('mprog').firstChild.style.width = (Magic.prog() * 100) + '%'; if(Magic.chosen < 0) $('mcount').textContent = Magic.left() > 0 ? Math.ceil(Magic.left() / 1000) : '🔊'; }
   if(Rec.run){ Comp.draw(); Rec.tick(); } Telem.frames++;
   requestAnimationFrame(loop); }
 
