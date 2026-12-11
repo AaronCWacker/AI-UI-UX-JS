@@ -7,6 +7,15 @@ Add new apps to APPS below; reuse a GLYPH or add one (drawn in a 220-px box cent
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
 GLYPHS = {
+ # FDA flyby roads: a road forking into a green open lane and an amber toll lane, stop octagon on the toll side, map pin on the open side
+ "fdaroads": """<path d="M256 352C256 300 256 276 256 250" fill="none" stroke="#1f2a3a" stroke-width="44" stroke-linecap="round"/>
+  <path d="M256 256C230 210 176 196 150 120" fill="none" stroke="#1f2a3a" stroke-width="38" stroke-linecap="round"/>
+  <path d="M256 256C282 210 336 196 362 120" fill="none" stroke="#1f2a3a" stroke-width="38" stroke-linecap="round"/>
+  <path d="M256 256C230 210 176 196 150 120" fill="none" stroke="#5cff9d" stroke-width="5" stroke-dasharray="14 10"/>
+  <path d="M256 256C282 210 336 196 362 120" fill="none" stroke="{a}" stroke-width="5" stroke-dasharray="14 10"/>
+  <path d="M256 352V262" stroke="#fff" stroke-width="5" stroke-dasharray="14 10"/>
+  <g transform="translate(368 228)"><path d="M-17-41h34l24 24v34l-24 24h-34l-24-24v-34z" fill="#d41f2f" stroke="#fff" stroke-width="6"/><text x="0" y="9" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="900" font-size="23" fill="#fff">FDA</text></g>
+  <g transform="translate(142 214)"><path d="M0 46c-26-30-36-46-36-62a36 36 0 0 1 72 0c0 16-10 32-36 62z" fill="#5cff9d" stroke="#fff" stroke-width="6"/><path d="M-12-16h24M0-28v24" stroke="#05070c" stroke-width="8" stroke-linecap="round"/></g>""",
  # FDA flyby path: dashed flight arc over three clinic pins, a shield with a check at the destination
  "fdapath": """<path d="M128 318C170 196 252 150 330 176" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="16 12" stroke-linecap="round" opacity=".8"/>
   <g fill="{a}" stroke="#fff" stroke-width="5"><path d="M128 330c-22-26-30-40-30-54a30 30 0 0 1 60 0c0 14-8 28-30 54z"/><path d="M206 260c-18-22-25-33-25-45a25 25 0 0 1 50 0c0 12-7 23-25 45z" opacity=".8"/></g>
@@ -158,6 +167,7 @@ GLYPHS = {
   <g fill="none" stroke="#ffd870" stroke-width="9" stroke-linecap="square"><path d="M120 150v-34h34"/><path d="M432 380v34h-34"/></g>""",
 }
 APPS = [
+ {"slug": "FDA-Flyby-Roads-v2", "name": "FDA Flyby Roads v2 — Rules of the Road for GenAI Health Apps", "short": "FDA Flyby Roads v2", "code": "FR2", "accent": "#ffb84d", "glyph": "fdaroads", "bg": "#05070c"},
  {"slug": "FDA-Flyby-Path-v1", "name": "FDA Flyby Path v1 — GenAI Device Rules for Clinic Flybys", "short": "FDA Flyby Path", "code": "FDA", "accent": "#56e1ff", "glyph": "fdapath", "bg": "#05070c"},
  {"slug": "Saints-Snap-v7", "name": "Saints Snap v7 — Hotkey Snapshot and Crop", "short": "Saints Snap v7", "code": "SS7", "accent": "#2f8cff", "glyph": "snapfan", "bg": "#0c2124"},
  {"slug": "Saints-Studio-v6", "name": "Saints Studio v6 — Match, Strike and Record", "short": "Saints Studio v6", "code": "SS6", "accent": "#ff3b5c", "glyph": "studiofan", "bg": "#0c2124"},
