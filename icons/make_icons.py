@@ -7,6 +7,13 @@ Add new apps to APPS below; reuse a GLYPH or add one (drawn in a 220-px box cent
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
 GLYPHS = {
+ # FDA flyby path: dashed flight arc over three clinic pins, a shield with a check at the destination
+ "fdapath": """<path d="M128 318C170 196 252 150 330 176" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="16 12" stroke-linecap="round" opacity=".8"/>
+  <g fill="{a}" stroke="#fff" stroke-width="5"><path d="M128 330c-22-26-30-40-30-54a30 30 0 0 1 60 0c0 14-8 28-30 54z"/><path d="M206 260c-18-22-25-33-25-45a25 25 0 0 1 50 0c0 12-7 23-25 45z" opacity=".8"/></g>
+  <circle cx="128" cy="276" r="10" fill="#02060c"/><circle cx="206" cy="215" r="8" fill="#02060c"/>
+  <path d="M340 120l66 24v52c0 46-28 80-66 98-38-18-66-52-66-98v-52z" fill="#0b2a4a" stroke="{a}" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M312 204l20 20 40-44" fill="none" stroke="#5cff9d" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M232 340h-46v-34h-34v-36h34v-34h46v34h34v36h-34z" transform="translate(70 -30) scale(.62) translate(150 180)" fill="#ff5d73" stroke="#fff" stroke-width="7"/>""",
  # hospital world-ship: spine, three spin rings, glass dome with a cross
  "ark": """<g fill="none" stroke="{a}" stroke-width="10" stroke-linecap="round">
   <line x1="138" y1="226" x2="374" y2="226"/>
@@ -151,6 +158,7 @@ GLYPHS = {
   <g fill="none" stroke="#ffd870" stroke-width="9" stroke-linecap="square"><path d="M120 150v-34h34"/><path d="M432 380v34h-34"/></g>""",
 }
 APPS = [
+ {"slug": "FDA-Flyby-Path-v1", "name": "FDA Flyby Path v1 — GenAI Device Rules for Clinic Flybys", "short": "FDA Flyby Path", "code": "FDA", "accent": "#56e1ff", "glyph": "fdapath", "bg": "#05070c"},
  {"slug": "Saints-Snap-v7", "name": "Saints Snap v7 — Hotkey Snapshot and Crop", "short": "Saints Snap v7", "code": "SS7", "accent": "#2f8cff", "glyph": "snapfan", "bg": "#0c2124"},
  {"slug": "Saints-Studio-v6", "name": "Saints Studio v6 — Match, Strike and Record", "short": "Saints Studio v6", "code": "SS6", "accent": "#ff3b5c", "glyph": "studiofan", "bg": "#0c2124"},
  {"slug": "Saints-Strike-v5", "name": "Saints Strike v5 — Match, Sets and Gap Strikes", "short": "Saints Strike v5", "code": "SS5", "accent": "#ef4b3c", "glyph": "strikefan", "bg": "#0c2124"},
