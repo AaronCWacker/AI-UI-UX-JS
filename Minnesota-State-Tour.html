@@ -861,7 +861,7 @@ function powerSail(sail=false){
 }
 
 return {makeVtolJet,makeCavanBoat,makeTourBoat,makeBoat,powerSail,cavanHomeGeometry,cavanMeshes}})();
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,1,1800000),renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true})
+const scene=new T.Scene(),perspective=new T.PerspectiveCamera(51,1,1,1800000),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,2000000);let camera=perspective;const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true})
 let frames=0,stamp=performance.now(),fps=0,low=0,high=0
 const levels=['Eco','Balanced','High','Ultra']
 quality=matchMedia('(pointer:coarse)').matches?1:2
@@ -869,7 +869,7 @@ function tune(){
  let cap=[.75,1,1.55,2.25][quality]
  let scale=Math.min(Math.max(devicePixelRatio,quality===3?1.5:quality===2?1.12:1),cap,Math.sqrt([1,2.2,4.2,8.4][quality]*1e6/(innerWidth*innerHeight)))
  renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight,false)
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ perspective.aspect=innerWidth/innerHeight;perspective.updateProjectionMatrix()
  renderer.shadowMap.enabled=quality>=2
  renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -1103,7 +1103,7 @@ function diagnostics(site,p,h,y){
  if(!survey||!site.ready)return
  let el=$('metrics'),{dem}=site
  let hi=Math.max(...dem),lo=Math.min(...dem)
- el.textContent='ZCTA '+zipOf(p)+' · '+p.lat.toFixed(5)+'°, '+p.lon.toFixed(5)+'° · elevation '+lo.toFixed(1)+'–'+hi.toFixed(1)+' m · '+site.measured+' mapped heights · '+site.estimated+' estimated · tallest '+site.topHeight+' m'
+ el.textContent='ZIP3 '+zipOf(p)+' · '+p.lat.toFixed(5)+'°, '+p.lon.toFixed(5)+'° · elevation '+lo.toFixed(1)+'–'+hi.toFixed(1)+' m · '+site.measured+' mapped heights · '+site.estimated+' estimated · tallest '+site.topHeight+' m'
 }
 
 function complete(state){
@@ -1233,7 +1233,7 @@ function complete(state){
  }
  skyline(state,group,ref,k,height)
  let lineGeo=new T.BufferGeometry();lineGeo.setAttribute('position',new T.Float32BufferAttribute(lines,3))
- state.lines=new T.LineSegments(lineGeo,new T.LineBasicMaterial({color:0x65fff3,transparent:true,opacity:.95}));state.lines.visible=false;group.add(state.lines)
+ state.lines=new T.LineSegments(lineGeo,new T.LineBasicMaterial({color:0x00ffee,transparent:true,opacity:1,depthTest:false,depthWrite:false,fog:false}));state.lines.renderOrder=33;state.lines.visible=false;group.add(state.lines)
  state.info=(hasPhoto?'Aerial':'Vector')+' · '+buildings+' buildings · '+ways.length+' road/path segments · '+count+' trees · '+grassy+' grass tufts'
  state.shots=null;state.dem=dem;state.ready=true;group.visible=false;scene.add(group)
 }
@@ -1273,9 +1273,9 @@ const env=new T.CanvasTexture(lightMap);env.mapping=T.EquirectangularReflectionM
 scene.environment=env;scene.environmentIntensity=.52
 let inspector
 addEventListener('click',e=>{
- if(!survey||e.target!==document.body||!inspector?.roofs)return
+ if(!survey||!([document.body,document.documentElement].includes(e.target))||!inspector?.roofs)return
  let ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
- let hit=ray.intersectObject(inspector.roofs,false)[0]
+ inspector.roofs.updateWorldMatrix(true,false);let hit=ray.intersectObject(inspector.roofs,false)[0]
  if(hit){let r=inspector.picks.filter(p=>p.from<=hit.faceIndex).at(-1)
  $('readout').textContent=(r.landmark||'Building')+' · '+r.h+' m '+(r.mapped?'mapped':'estimated')+' · '+Math.round(r.area)+' m² exterior'}
  else $('readout').textContent='No mapped roof at this point.'
@@ -1283,6 +1283,8 @@ addEventListener('click',e=>{
 let oldGround=0,shadowDirty=true,prior
 
 render3=(p,h,yaw,f,t,dt)=>{
+ camera=survey?ortho:perspective
+ camera.aspect=innerWidth/innerHeight
  let k=kLat(p.lat),ground=groundY(p.lat,p.lon)
  let site=selectSite(p,f)
  if(inspector!==site)$('readout').textContent='Tap a roof for height.'
@@ -1332,6 +1334,7 @@ render3=(p,h,yaw,f,t,dt)=>{
   camera.position.set(basePos.x,ground+Math.max(+$('height').value,(site.topHeight||0)+80)*k,basePos.z+.001)
   camera.lookAt(basePos.x,ground,basePos.z)
   dist=+$('height').value*k
+  camera.top=dist*.5;camera.bottom=-camera.top;camera.right=camera.top*camera.aspect;camera.left=-camera.right;camera.updateProjectionMatrix()
  }
  $('hud').textContent=$('craft').selectedOptions[0].textContent+' / '+(survey?'Survey':Math.max(0,Math.round((pos.y-ground)/k*3.281))+' FT AGL')+' / '+p.lat.toFixed(4)+'°N '+(-p.lon).toFixed(4)+'°W'
  sky.position.copy(camera.position);scene.fog.density=SH.uFogD.value=(survey?.04:.105+.074*zoom)/dist
