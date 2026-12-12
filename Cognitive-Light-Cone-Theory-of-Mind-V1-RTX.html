@@ -182,6 +182,7 @@ body.ladOff #ladder{display:none}body.ladOff #hud{left:10px;top:100px}body.ladOf
     <span class="sep"></span>
     <button id="bVoice" title="read each stop aloud">🔊</button>
     <button id="bCones" class="on" title="per-agent light cones">🔦</button>
+    <button id="bRes" title="render resolution">🖥 Auto</button>
     <button id="bRTX" class="on" title="RTX look: ACES tone map · bloom · soft shadows · MSAA (turn off on older devices)">✨ RTX</button>
     <button id="bSide" title="panel">☰</button>
     <button id="bDeck" title="recording deck">🎬</button>
@@ -299,7 +300,7 @@ class Sim {
 
 /* ======================= RTX-style renderer: ACES · PMREM env · soft shadows · MSAA · bloom · grade ======================= */
 const R = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true, powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setSize(innerWidth, innerHeight);
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 3)); R.setSize(innerWidth, innerHeight);
 R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1; R.physicallyCorrectLights = true;
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; $('stage').appendChild(R.domElement);
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x050816, .0095);
@@ -320,16 +321,29 @@ const rim = new THREE.DirectionalLight(0x5ad1e6, 1.6); rim.position.set(-12, 7, 
 const hubLight = new THREE.PointLight(0x5ef0ff, 0, 0, 2); scene.add(hubLight);
 let composer = null, bloom = null, grade = null;
 function buildComposer(){ if(!THREE.EffectComposer || !THREE.UnrealBloomPass) return; const w = innerWidth, h = innerHeight;
-  const rt = R.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h, {format:THREE.RGBAFormat}) : undefined;
-  composer = new THREE.EffectComposer(R, rt); composer.setSize(w, h); composer.addPass(new THREE.RenderPass(scene, cam));
+  const rt = R.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h, {format:THREE.RGBAFormat}) : undefined; if(rt) rt.samples = Math.min(8, R.capabilities.maxSamples || 4);
+  composer = new THREE.EffectComposer(R, rt); composer.setPixelRatio(R.getPixelRatio()); composer.setSize(w, h); composer.addPass(new THREE.RenderPass(scene, cam));
   bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .62, .5, .9); composer.addPass(bloom);
   grade = new THREE.ShaderPass({uniforms:{tDiffuse:{value:null}, time:{value:0}, vig:{value:.9}},
     vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader:'uniform sampler2D tDiffuse; uniform float time, vig; varying vec2 vUv; vec3 l2s(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(vec3(.0031308), c)); }' +
-      'void main(){ vec2 d = vUv - .5; vec3 c; c.r = texture2D(tDiffuse, vUv - d * .0016).r; c.g = texture2D(tDiffuse, vUv).g; c.b = texture2D(tDiffuse, vUv + d * .0016).b; c *= 1. - vig * dot(d, d) * 1.5;' +
-      'float n = fract(sin(dot(vUv * vec2(1234.5, 4321.7) + time, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(l2s(max(c, 0.)) + (n - .5) * .016, 1.); }'}); composer.addPass(grade); }
+      'void main(){ vec2 d = vUv - .5; vec3 c = texture2D(tDiffuse, vUv).rgb; c *= 1. - vig * dot(d, d) * 1.5;' +
+      'float n = fract(sin(dot(vUv * vec2(1234.5, 4321.7) + time, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(l2s(max(c, 0.)) + (n - .5) * .005, 1.); }'}); composer.addPass(grade); }
 try{ buildComposer(); }catch(e){ composer = null; console.warn('composer off', e); }
-addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if(composer) composer.setSize(innerWidth, innerHeight); });
+/* 🖥 resolution: native device pixels (retina/4K), adaptive, or supersampled — re-applied on resize, zoom and monitor change */
+const Res = { modes:['auto', 'native', 'ssaa', 'fast'], mode:LS.get('res', 'auto'), scale:1, fps:60, acc:0, n:0, t:0,
+  dpr(){ return Math.min(window.devicePixelRatio || 1, 3); },
+  ratio(){ const d = this.dpr(); if(this.mode === 'native') return d; if(this.mode === 'ssaa') return Math.min(d * (d < 1.5 ? 2 : 1.5), 4); if(this.mode === 'fast') return Math.max(1, d * .6); return d * this.scale; },
+  apply(){ const pr = this.ratio(); R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if(composer){ composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); } this.ui(); },
+  ui(){ const b = document.getElementById('bRes'); if(!b) return; const c = R.domElement; b.textContent = '🖥 ' + {auto:'Auto', native:'Native', ssaa:'SSAA', fast:'Fast'}[this.mode] + ' ' + c.width + '×' + c.height; b.title = 'Render resolution: ' + c.width + '×' + c.height + ' device px · pixel ratio ' + R.getPixelRatio().toFixed(2) + ' (screen ' + (window.devicePixelRatio || 1).toFixed(2) + ') · MSAA ×' + (composer && composer.renderTarget1.samples || 'native') + '\nAuto = native pixels, eases off only if FPS drops · Native = always 1:1 · SSAA = supersampled, sharpest · Fast = older devices'; },
+  cycle(){ this.mode = this.modes[(this.modes.indexOf(this.mode) + 1) % this.modes.length]; this.scale = this.dpr() < 1.5 ? 1.25 : 1; LS.set('res', this.mode); this.apply(); toast(this.title()); },
+  title(){ return {auto:'🖥 Auto: native pixels, adapts only if FPS drops', native:'🖥 Native: 1 render pixel per screen pixel', ssaa:'🖥 SSAA: supersampled — sharpest edges', fast:'🖥 Fast: reduced resolution for older devices'}[this.mode] + ' · ' + R.domElement.width + '×' + R.domElement.height; },
+  tick(dt){ if(!dt) return; this.acc += dt; this.n++; if(this.acc < 2.5) return; this.fps = this.n / this.acc; this.acc = 0; this.n = 0; if(this.mode !== 'auto' || document.hidden) return;
+    const max = this.dpr() < 1.5 ? 1.5 : 1, prev = this.scale; if(this.fps < 40 && this.scale > .6) this.scale = Math.max(.6, this.scale - .15); else if(this.fps > 57 && this.scale < max) this.scale = Math.min(max, this.scale + .1); if(this.scale !== prev) this.apply(); },
+  watch(){ try{ const mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)'), f = () => { mq.removeEventListener('change', f); this.apply(); this.watch(); }; mq.addEventListener('change', f); }catch(e){} } };
+Res.scale = Res.dpr() < 1.5 ? 1.25 : 1;
+addEventListener('resize', () => Res.apply());
+Res.watch();
 function render(t){ if(S.rtx && composer){ grade.uniforms.time.value = t % 100; composer.render(); } else R.render(scene, cam); }
 
 /* ---------- procedural textures (no downloads) ---------- */
@@ -901,13 +915,14 @@ function loop(){ const now = performance.now(), dt = Math.min(.05, (now - last) 
   syncSliders(dt); Tour.tick(dt); tickTransition(dt);
   if(W) W.update(dt); if(OLD) OLD.update(dt * .5);
   if(W){ S.m = W.m || S.m; mT += dt; if(mT > .25){ mT = 0; uiMetrics(); Ladder.live(); if(Inspect.sel != null) Inspect.render(); S.hist.push(S.m.ci); if(S.hist.length > 240) S.hist.shift(); if(UI.tab === 'ladder' && $('side').classList.contains('show') && $('cvL')) drawLadderPanel(); if(UI.tab === 'emerge' && $('cvE') && $('side').classList.contains('show')){ if(Math.abs(S.ai - S.tgt.ai) + Math.abs(S.comp - S.tgt.comp) < .02) Emerge.run(); Emerge.draw($('cvE')); } } }
-  Cam.tick(dt); ctl.update(); render(now / 1000); placeLabels();
+  Cam.tick(dt); Res.tick(dt); ctl.update(); render(now / 1000); placeLabels();
   Telem.frames++; Telem.calls += R.info.render.calls; Telem.tris += R.info.render.triangles;
   if(Rec.run){ Comp.draw(); Rec.tick(); }
   requestAnimationFrame(loop); }
 
 /* ======================= boot ======================= */
 (async () => {
+  $('bRes').onclick = () => Res.cycle(); Res.apply();
   if(innerWidth < 760) document.body.classList.add('ladOff'); if(!S.rtx){ $('bRTX').classList.remove('on'); R.shadowMap.enabled = false; }
   const t = LS.get('tour', 'full'); Tour.id = TOURS[t] ? t : 'full'; $('tour').value = Tour.id;
   Tour.go(Tour.pos[Tour.id] || 0); Tour.play = true; Tour.ui();
