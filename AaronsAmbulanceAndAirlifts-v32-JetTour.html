@@ -54,7 +54,7 @@ a{color:var(--cy)}
 <canvas id="gl"></canvas>
 <canvas id="fx"></canvas><div id="fade"></div>
 <div id="labels"></div>
-<div id="tl" class="glass"><select id="tourSel" aria-label="Tour"></select><button id="bAbout" title="About · links · NPI layer">ℹ</button></div>
+<div id="tl" class="glass"><button id="bJetTour" title="Start a 60-second jet flight · J">✈ Jet Tour</button><select id="tourSel" aria-label="Tour"></select><button id="bAbout" title="About · links · NPI layer">ℹ</button></div>
 <div id="chip" class="glass"></div>
 <div id="title" class="glass"><b id="tT">Jet Tours</b><span id="tS"></span></div>
 <div id="read" class="glass"></div>
@@ -649,6 +649,43 @@ function stJet(aK,bK,af,dur,label){const A=site(aK),B=site(bK),km=hav(A,B),P=AF[
    HUD.blue=long&&peak>=1500?ss(.17,.3,f)*(1-ss(.7,.83,f)):0;HUD.streak=Math.max(HUD.blue,v*(peak>900?.55:.15));
    if(!boomed&&mph>767){boomed=true;HUD.flash=1}
    Object.assign(HUD,{mph,alt:p.h,km:km*(1-pr.u(f)),realMin,comp:realMin*60/this.dur,veh:AF[af].name})}}}
+
+/* Continuous, closed sightseeing circuit; no scene swaps at waypoints. */
+function stJetTour(){
+ const stops=[
+  {lat:44.9405,lon:-93.6585,name:'Lake Minnetonka'},
+  {lat:44.972,lon:-93.50,name:'Plymouth'},
+  {lat:45.014561,lon:-93.3216585,name:'North Memorial'},
+  {lat:44.978,lon:-93.265,name:'Minneapolis'},
+  {lat:44.944,lon:-93.09,name:'Saint Paul'},
+  {lat:44.865,lon:-93.30,name:'Bloomington'},
+  {lat:44.88,lon:-93.55,name:'Excelsior'}
+ ];
+ const curve=new T.CatmullRomCurve3(stops.map(s=>{const m=merc(s.lat,s.lon);return new T.Vector3(m.x,0,-m.y)}),true,'centripetal');
+ curve.arcLengthDivisions=512;curve.updateArcLengths();
+ const wrap=f=>((f%1)+1)%1;
+ let ceiling=1100;
+ const path=f=>{const u=wrap(f),v=curve.getPointAt(u),p=unmerc(v.x,-v.z);return {...p,h:ceiling+90*Math.sin(u*TAU)}};
+ const samples=Array.from({length:97},(_,i)=>path(i/96));
+ const km=samples.slice(1).reduce((sum,p,i)=>sum+hav(samples[i],p),0);
+ return {kind:'jet',dur:60,af:'skylance',km,continuous:true,
+ label:'Jet Tour · Twin Cities',sub:'60-second scenic loop · Lake Minnetonka → Minneapolis → Saint Paul → home',
+ enter(){ceiling=Math.max(1100,...samples.map(p=>heightAt(p.lat,p.lon)+600))},
+ update(t,dt){
+  const f=wrap(t/this.dur),p=path(f),q=path(f+.0005),r=path(f+.001);
+  const pm=P3(p.lat,p.lon,p.h),qm=P3(q.lat,q.lon,q.h),rm=P3(r.lat,r.lon,r.h);
+  const yaw=Math.atan2(qm.x-pm.x,qm.z-pm.z),nextYaw=Math.atan2(rm.x-qm.x,rm.z-qm.z);
+  const turn=Math.atan2(Math.sin(nextYaw-yaw),Math.cos(nextYaw-yaw));
+  const pitch=Math.atan2(qm.y-pm.y,Math.hypot(qm.x-pm.x,qm.z-pm.z));
+  placeVeh(VEH.skylance,p.lat,p.lon,p.h,yaw,pitch,clamp(-turn*35,-.48,.48));
+  VEH.skylance.userData.flame.material.opacity=.65;
+  VEH.skylance.userData.flame.scale.set(1,2.5,1);
+  trailFrom(path,f-.035,f,32);chase(p.lat,p.lon,p.h,yaw,105,34,dt,3.5);
+  HUD.blue=0;HUD.streak=.12;
+  Object.assign(HUD,{mph:420,alt:p.h,km:km*(1-f),realMin:km/(420*1.609)*60,comp:km/(420*1.609)*3600/this.dur,veh:'Skylance · guided scenic flight'});
+ }};
+}
+
 function stHover(aK,bK,dur,label){const A=site(aK),B=site(bK),km=hav(A,B),pr=profile(.12,.28,.74,.9),peak=Math.min(900,Math.max(120,km*260));let C=null;
  const path=f=>{const u=pr.u(f),p=gc(A,B,u),g=lerp(heightAt(A.lat,A.lon),heightAt(B.lat,B.lon),u);const c=C??g+90;return{lat:p.lat,lon:p.lon,h:g+1.1+(c-g)*ss(0,.16,f)*(1-ss(.85,1,f))}};
  return{kind:'hover',dur,label:label||`Hovercar: ${A.name.split(' –')[0]} → ${B.name.split(' –')[0]}`,sub:`${(km*.6214).toFixed(1)} mi · rise to minimum clearance · straight vector · hyperbolic brake`,a:A,b:B,km,
@@ -725,12 +762,13 @@ function card(ey,h,lines){const c=$('card');const html=`<div class="ey">${esc(ey
 
 /* ───────── tours (self-play) ───────── */
 const TOURDEF={
+ jet:{name:'✈ Jet Tour · 60 seconds',build:()=>[stJetTour()]},
  hl:{name:'⭐ Highlights · all four tours (2 min)',build:()=>[stOverview('US',4,'Four tours · one network','Minnesota · Texas, New Mexico & Florida · California · New York'),stBoat(10),stHover('mound','north',6),stGarage('north',5),stInterior('north',9,'drown'),stJet('north','mhtmc','aurora',11,'Aurora at 3,000 mph: Twin Cities → Houston'),stHover('mhtmc','tch',4),stJet('tch','unmh','skylance',9),stJet('unmh','tgh','aurora',10),stJet('tgh','ucsf','aurora',11,'Aurora at 3,000 mph: Tampa → San Francisco'),stHover('ucsf','zsfg',5),stJet('zsfg','bellevue','aurora',12,'Coast to coast at 3,000 mph'),stGarage('bellevue',5),stInterior('bellevue',9),stDwell('weill',4)]},
  t1:{name:'Tour 1 · Minnesota — Lake Minnetonka rescue',build:()=>[stOverview('MN',4,'Tour 1 · Minnesota'),stBoat(12),stHover('mound','north',7),stGarage('north',5),stInterior('north',14,'drown'),stJet('north','mayo','skylance',8),stDwell('mayo',4),stJet('mayo','abbott','halo',8),stDrive('abbott','hcmc',7),stHover('hcmc','regions',6),stDwell('regions',4),stHover('regions','ummc',5),stDwell('ummc',3),stHover('ummc','methodist',6),stDwell('methodist',3)]},
  t2:{name:'Tour 2 · Texas · New Mexico · Florida',build:()=>[stOverview('TXNMFL',4,'Tour 2 · Texas, New Mexico & Florida'),stDwell('mhtmc',4),stHover('mhtmc','tch',4),stHover('tch','hmeth',3),stJet('hmeth','uhsa','skylance',7),stGarage('uhsa',5),stInterior('uhsa',12,'trauma'),stJet('uhsa','dell','halo',6),stJet('dell','parkland','skylance',7),stHover('parkland','utsw',4),stJet('utsw','unmh','aurora',8),stHover('unmh','presnm',4),stJet('presnm','stvin','halo',6),stDwell('stvin',3),stJet('stvin','tgh','aurora',10,'Aurora at 3,000 mph: Santa Fe → Tampa'),stJet('tgh','ormc','skylance',6),stJet('ormc','jackson','skylance',7),stDwell('jackson',4)]},
  t3:{name:'Tour 3 · California',build:()=>[stOverview('CA',4,'Tour 3 · California'),stDwell('ucsf',4),stHover('ucsf','zsfg',5),stGarage('zsfg',5),stInterior('zsfg',12,'trauma'),stHover('zsfg','ucsfmb',4),stJet('ucsfmb','stanford','halo',6),stJet('stanford','ucdavis','skylance',7),stJet('ucdavis','cedars','aurora',9),stHover('cedars','ucla',5),stDwell('ucla',4)]},
  t4:{name:'Tour 4 · New York — coast to coast at 3,000 mph',build:()=>[stOverview('US',4,'Tour 4 · Coast to coast','San Francisco → New York at 3,000 mph'),stJet('ucsf','bellevue','aurora',14,'Aurora at 3,000 mph: San Francisco → New York'),stDwell('bellevue',4),stGarage('bellevue',5),stInterior('bellevue',12,'cardiac'),stHover('bellevue','nyutisch',3),stHover('nyutisch','weill',4),stHover('weill','sinai',4),stHover('sinai','columbia',5),stDwell('columbia',4),stOverview('NY',4,'New York network')]}};
-const TOURS=[];for(const id of['hl','t1','t2','t3','t4']){TOURS.push({id,name:TOURDEF[id].name,speed:1});if(id!=='hl')TOURS.push({id:id+'s',base:id,name:TOURDEF[id].name+' · slow',speed:.6})}
+const TOURS=[];for(const id of['jet','hl','t1','t2','t3','t4']){TOURS.push({id,name:TOURDEF[id].name,speed:1});if(id!=='hl'&&id!=='jet')TOURS.push({id:id+'s',base:id,name:TOURDEF[id].name+' · slow',speed:.6})}
 const TR={tour:null,steps:[],total:0,t:0,i:-1,playing:true,pos:LS.get('pos',{}),loops:0};
 function clinicSteps(h){if(NPI.state!=='ready')return[];const c=NPI.sites.filter(s=>s.kind==='optum'&&s.state===h.st).map(s=>({s,d:hav(h,s)})).filter(x=>x.d<35).sort((a,b)=>a.d-b.d)[0];return c?[stHover(h,c.s,5,'Hovercar to the nearest NPI site'),stDwell(c.s,4)]:[]}
 function buildSteps(tour){const def=TOURDEF[tour.base||tour.id];let steps=def.build();
@@ -765,7 +803,7 @@ function hudText(){const s=TR.steps[TR.i];if(!s)return;if($('tT')._t!==s.label){
 const STAT={frames:0,tris:0,calls:0,km:0,t0:performance.now(),tours:0,lastKm:null};
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;SH.uTime.value+=dt;
- if(TR.playing&&!REC.mixing)TR.t+=dt;if(TR.t>=TR.total){TR.t=0;STAT.tours++;CAM.snap=true;if(REC.on)REC.loopNote=true}
+ if(TR.playing&&!REC.mixing)TR.t+=dt;if(TR.t>=TR.total){TR.t=TR.t%TR.total;STAT.tours++;if(!TR.steps[TR.i]?.continuous)CAM.snap=true;if(REC.on)REC.loopNote=true}
  let i=TR.steps.findIndex(s=>TR.t>=s.start&&TR.t<s.start+s.dur);if(i<0)i=TR.steps.length-1;
  if(i!==TR.i){TR.steps[TR.i]?.exit?.();hideVeh();$('card').style.display='none';HUD.card=false;HUD.fade=0;TR.i=i;camStart();TR.steps[i].enter?.();REC.log(TR.steps[i])}
  const s=TR.steps[TR.i];HUD.card=false;s.update(TR.t-s.start,dt);if(!HUD.card)$('card').style.display='none';if(s.kind!=='garage'&&s.kind!=='interior')HUD.fade=0;
@@ -804,7 +842,7 @@ const REC={on:false,cv:document.createElement('canvas'),g:null,mr:null,chunks:[]
   g.textAlign='right';g.fillStyle='#7ff2ff';g.font=`800 ${24*sc}px ui-monospace,monospace`;if(HUD.mph>1&&s?.kind!=='interior')g.fillText(Math.round(HUD.mph).toLocaleString()+' mph',w-18*sc,h-36*sc);g.fillStyle='#ffc35a';g.font=`600 ${13*sc}px system-ui`;g.fillText('allaiinc.org · Airlifts v32 Jet Tours',w-18*sc,h-14*sc)},
  async dual(){if(this.on){this.stop(true);return}if(!pickMime()){toast('This browser cannot record video');return}audioGraph();AC?.resume();
   if(!song.src){const s=await DB.kvGet('mp3');if(s)await setSong(s.blob,s.name)}
-  this.takes=+$('takes').value;this.take=0;if(TR.tour.id!=='hl'&&this.takes!==0)setTour('hl');TR.t=0;TR.playing=true;CAM.snap=true;if(song.src){song.currentTime=0;song.loop=true;song.play().catch(()=>{})}
+  this.takes=+$('takes').value;this.take=0;if(TR.tour.id!=='hl'&&TR.tour.id!=='jet'&&this.takes!==0)setTour('hl');TR.t=0;TR.playing=true;CAM.snap=true;if(song.src){song.currentTime=0;song.loop=true;song.play().catch(()=>{})}
   $('bDual').classList.add('on');$('bDual').textContent='⏹ Stop';this.startTake()},
  startTake(){const src=renderer.domElement;let w=src.width,h=src.height;const s=Math.min(1,1920/w);w=Math.round(w*s/2)*2;h=Math.round(h*s/2)*2;this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');
   const st=this.cv.captureStream(60);if(songDest&&song.src)for(const t of songDest.stream.getAudioTracks())st.addTrack(t);const mime=pickMime();
@@ -860,10 +898,12 @@ $('bAbout').onclick=()=>{const d=$('dlgAbout'),m=NPI.meta;d.innerHTML=`<button c
  d.querySelector('[data-close]').onclick=()=>d.close();if($('npiTog'))$('npiTog').onclick=()=>{NPI.on=!NPI.on;LS.set('npi',NPI.on?'on':'off');if(!NPI.on){NPI.sites=[];NPI.state='off';delete PINS.optum;delete PINS.uhc;scene.children.filter(o=>o.isPoints&&(o.material.color.getHexString()==='ff8a1f'||o.material.color.getHexString()==='2f7bff')).forEach(o=>scene.remove(o));chip();rebuildTour()}else loadNPI();d.close()};d.showModal()};
 
 /* ───────── controls · boot ───────── */
+function startJetTour(){setTour('jet');TR.t=0;TR.playing=true;CAM.snap=true}
+$('bJetTour').onclick=startJetTour;
 const sel=$('tourSel');sel.innerHTML=TOURS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');sel.onchange=()=>{LS.set('pos',TR.pos);setTour(sel.value);TR.playing=true};
 $('bRestart').onclick=()=>{TR.t=0;CAM.snap=true;TR.playing=true};$('bBack').onclick=()=>seekStep(TR.t-TR.steps[TR.i].start>1.5?0:-1);$('bFwd').onclick=()=>seekStep(1);$('bPlay').onclick=()=>{TR.playing=!TR.playing};
 const tlE=$('timeline');tlE.addEventListener('pointerdown',()=>TL._drag=true);addEventListener('pointerup',()=>TL._drag=false);tlE.oninput=()=>{TR.t=tlE.value/1000*TR.total*.9999;CAM.snap=true};
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(e.code==='Space'){TR.playing=!TR.playing;e.preventDefault()}else if(e.code==='ArrowRight')seekStep(1);else if(e.code==='ArrowLeft')seekStep(-1);else if(e.code==='Home')TR.t=0});
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(e.code==='KeyJ'&&!e.repeat){startJetTour()}else if(e.code==='Space'){TR.playing=!TR.playing;e.preventDefault()}else if(e.code==='ArrowRight')seekStep(1);else if(e.code==='ArrowLeft')seekStep(-1);else if(e.code==='Home')TR.t=0});
 setInterval(()=>LS.set('pos',TR.pos),3000);addEventListener('pagehide',()=>LS.set('pos',TR.pos));
 (async()=>{vehicles();seedBase();await DB.open();const s=await DB.kvGet('mp3');if(s)setSong(s.blob,s.name);
  setTour(QP.get('tour')||LS.get('tour','t1'));chip();loadNPI();
