@@ -1101,22 +1101,25 @@ COL.poi='#ffc35a';
 function mnRoadMaterial(){if(MN.roadMat)return MN.roadMat;const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#363b40';g.fillRect(0,0,128,256);g.fillStyle='#e7e4d9';g.fillRect(4,0,2,256);g.fillRect(122,0,2,256);g.fillStyle='#efc44d';g.fillRect(63,0,2,128);const tex=new T.CanvasTexture(c);tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;renderer.initTexture(tex);return MN.roadMat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})}
 function mnWater(){if(MN.water)return;const origin=merc(44.94,-93.60),k=kLat(44.94),shapes=MN_DATA.waterPolys.map(rings=>{const shape=new T.Shape();rings.forEach((ring,i)=>{const path=i?new T.Path():shape;ring.forEach(([lo,la],j)=>{const p=merc(la,lo);j?path.lineTo(p.x-origin.x,p.y-origin.y):path.moveTo(p.x-origin.x,p.y-origin.y)});if(i)shape.holes.push(path)});return shape});
  const geo=new T.ShapeGeometry(shapes);geo.rotateX(-Math.PI/2);const wa=geo.attributes.position;for(let i=0;i<wa.count;i++){const ll=unmerc(origin.x+wa.getX(i),origin.y-wa.getZ(i));wa.setY(i,LAKE.level*(kLat(ll.lat)-k))}wa.needsUpdate=true;geo.computeBoundingSphere();
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uTime:SH.uTime,uHor:skyU.uHor,uZen:skyU.uZen,uSun:skyU.uSun},vertexShader:`#include <common>
+ const mat=new T.ShaderMaterial({transparent:false,depthWrite:true,side:T.DoubleSide,uniforms:{uTime:SH.uTime,uHor:skyU.uHor,uZen:skyU.uZen,uSun:skyU.uSun},vertexShader:`#include <common>
  #include <logdepthbuf_pars_vertex>
- varying vec3 wPos;varying vec2 lakeUV;uniform float uTime;
- void main(){vec3 p=position;lakeUV=p.xz;float wave=.025*sin(p.x*.9+p.z*.35+uTime*1.7)+.018*sin(p.z*1.8-p.x*.6-uTime*2.2);wPos=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wPos,1.);
+ varying vec3 waterViewPosition;varying vec2 lakeUV;uniform float uTime;
+ void main(){vec3 p=position;lakeUV=p.xz;
+ // CPU-combined model-view avoids float cancellation at Mercator coordinates.
+ vec4 mvPosition=modelViewMatrix*vec4(p,1.);waterViewPosition=mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;
  #include <logdepthbuf_vertex>
  }`,fragmentShader:`#include <common>
  #include <logdepthbuf_pars_fragment>
- varying vec3 wPos;varying vec2 lakeUV;uniform float uTime;uniform vec3 uHor,uZen,uSun;
+ varying vec3 waterViewPosition;varying vec2 lakeUV;uniform float uTime;uniform vec3 uHor,uZen,uSun;
  void main(){
  #include <logdepthbuf_fragment>
+ vec3 eyeDelta=(-waterViewPosition)*mat3(viewMatrix);
  float a=lakeUV.x*.9+lakeUV.y*.35+uTime*1.7,b=lakeUV.y*1.8-lakeUV.x*.6-uTime*2.2;
- float aa=1.-smoothstep(.4,2.,fwidth(a)),ab=1.-smoothstep(.4,2.,fwidth(b)),altFade=1.-smoothstep(45.,420.,max(0.,cameraPosition.y-wPos.y));
- vec3 n=normalize(vec3((-.0225*cos(a)*aa+.0108*cos(b)*ab)*altFade,1.,(-.00875*cos(a)*aa-.0324*cos(b)*ab)*altFade)),v=normalize(cameraPosition-wPos),r=reflect(-v,n);
+ float aa=1.-smoothstep(.4,2.,fwidth(a)),ab=1.-smoothstep(.4,2.,fwidth(b)),altFade=1.-smoothstep(45.,420.,max(0.,eyeDelta.y));
+ vec3 n=normalize(vec3((-.0225*cos(a)*aa+.0108*cos(b)*ab)*altFade,1.,(-.00875*cos(a)*aa-.0324*cos(b)*ab)*altFade)),v=normalize(eyeDelta),r=reflect(-v,n);
  float fres=.08+.92*pow(1.-max(dot(n,v),0.),5.),glint=pow(max(dot(r,uSun),0.),100.);
  vec3 sky=mix(uHor,uZen,pow(max(r.y,0.),.55));vec3 c=mix(vec3(.025,.12,.17),sky,fres*.85)+vec3(1.,.86,.55)*glint*.75;
- float ripple=sin(a+b)*(1.-smoothstep(.4,2.,fwidth(a+b)))*altFade;c+=ripple*.006;gl_FragColor=vec4(c,.82);
+ float ripple=sin(a+b)*(1.-smoothstep(.4,2.,fwidth(a+b)))*altFade;c+=ripple*.006;gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`});MN.water=new T.Mesh(geo,mat);MN.water.position.set(origin.x,(LAKE.level)*k,-origin.y);MN.water.renderOrder=1;MN.water.userData.k=k;scene.add(MN.water);renderer.compileAsync(MN.water,camera,scene).catch(()=>{});
 }
@@ -1890,7 +1893,7 @@ setInterval(()=>LS.set('pos',TR.pos),3000);addEventListener('pagehide',()=>LS.se
 (async()=>{vehicles();await initContinuumSurface();seedBase();await DB.open();const s=await DB.kvGet('mp3');if(s)setSong(s.blob,s.name);
  setTour(QP.get('tour')||LS.get('tour','t1'));chip();loadNPI();
  makePins('poi',MN.poi,7);const H=Object.fromEntries(HE.map(e=>[e.t,e]));makePins('hosp',HOSP.filter(h=>h.flag!=='base'),7);makePins('he',HE.map(e=>({...e})),8);
- window.CAVAN_SURFACE_SOURCES={terrain:"Continuum Terrarium DEM, 125 m source grid",shoreline:"Continuum lake polygons; bank grade and bathymetry estimated",roads:"MetroGIS mapped centerlines; widths and crossing grades estimated"};window.CAVAN_REVISION='continuum-shared-surface-v2';window.AAA32_READY=true;$('boot').remove();requestAnimationFrame(frame)})();
+ window.CAVAN_SURFACE_SOURCES={terrain:"Continuum Terrarium DEM, 125 m source grid",shoreline:"Continuum lake polygons; bank grade and bathymetry estimated",roads:"MetroGIS mapped centerlines; widths and crossing grades estimated"};window.CAVAN_REVISION='continuum-stable-water-v3';window.AAA32_READY=true;$('boot').remove();requestAnimationFrame(frame)})();
 
 </script>
 </body></html>
