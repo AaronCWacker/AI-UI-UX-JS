@@ -7,6 +7,12 @@ Add new apps to APPS below; reuse a GLYPH or add one (drawn in a 220-px box cent
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
 GLYPHS = {
+ # spectral eyes: almond eye whose iris is a spectrum target (IR red rim to UV violet core)
+ "speceye": """<path d="M104 214C150 140 206 112 256 112S362 140 408 214C362 288 306 316 256 316S150 288 104 214Z" fill="#07051a" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+  <circle cx="256" cy="214" r="78" fill="#ff3d3d"/><circle cx="256" cy="214" r="66" fill="#ff9a3d"/><circle cx="256" cy="214" r="55" fill="#ffe14d"/>
+  <circle cx="256" cy="214" r="44" fill="#5cff9d"/><circle cx="256" cy="214" r="34" fill="#4ca8ff"/><circle cx="256" cy="214" r="25" fill="{a}"/>
+  <circle cx="256" cy="214" r="15" fill="#05040f"/><circle cx="268" cy="200" r="9" fill="#fff" opacity=".9"/>
+  <path d="M104 214C150 140 206 112 256 112S362 140 408 214" fill="none" stroke="{a}" stroke-width="5" opacity=".7" transform="translate(0 -14)"/>""",
  # FDA flyby roads: a road forking into a green open lane and an amber toll lane, stop octagon on the toll side, map pin on the open side
  "fdaroads": """<path d="M256 352C256 300 256 276 256 250" fill="none" stroke="#1f2a3a" stroke-width="44" stroke-linecap="round"/>
   <path d="M256 256C230 210 176 196 150 120" fill="none" stroke="#1f2a3a" stroke-width="38" stroke-linecap="round"/>
@@ -193,6 +199,7 @@ APPS = [
  {"slug": "AsclepiusArkVital", "name": "Aaron's Asclepius Ark — Vital Missions", "short": "Ark Vital", "code": "ARK", "accent": "#56e1ff", "glyph": "ark", "bg": "#02060c"},
  {"slug": "AsclepiusArkVolunteer", "name": "Aaron's Asclepius Ark — Volunteer Missions", "short": "Ark Volunteer", "code": "ARK", "accent": "#ffd36b", "glyph": "ark", "bg": "#120c02"},
  {"slug": "Aarons-Ambulance-and-Airlifts-5", "name": "Aaron's Ambulance and Ark-Airlifts", "short": "Ark-Airlifts", "code": "AAA", "accent": "#ff5d73", "glyph": "airlift", "bg": "#08131d"},
+ {"slug": "Spectral-Eyes-v1", "name": "Spectral Eyes v1 — Animal Vision on Procedural Land", "short": "Spectral Eyes", "code": "EYE", "accent": "#b18cff", "glyph": "speceye", "bg": "#07051a"},
 ]
 def svg(app):
     a = app["accent"]
