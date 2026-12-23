@@ -189,8 +189,18 @@ GLYPHS = {
   <circle cx="396" cy="200" r="30" stroke="#ff4fd8" stroke-width="7"/><path d="M412 176l20-34M422 190l34-20" stroke="#ff4fd8" stroke-width="5"/>
   <circle cx="388" cy="196" r="5" fill="#ff4fd8"/><circle cx="406" cy="196" r="5" fill="#ff4fd8"/>
   <path d="M330 372l20-58h26l20 58z" stroke="#ffd27a" stroke-width="7"/><path d="M362 312l14-48-16 4 22-46" stroke="#ffd27a" stroke-width="6"/></g>""",
+ # evolution: watching toadstool titan on a DNA stem, spread with fae wings
+ "evolve": """<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M206 262C150 200 92 214 96 262s62 62 112 26M206 292c-52 8-84 40-62 66s54-6 68-44" stroke="#47f3ff" stroke-width="7" fill="#47f3ff" fill-opacity=".14"/>
+  <path d="M306 262c56-62 114-48 110 0s-62 62-112 26M306 292c52 8 84 40 62 66s-54-6-68-44" stroke="#47f3ff" stroke-width="7" fill="#47f3ff" fill-opacity=".14"/>
+  <path d="M134 226C134 142 192 104 256 104s122 38 122 122q-122 34-244 0z" fill="{a}" fill-opacity=".3" stroke="{a}" stroke-width="10"/>
+  <g fill="#ffd27a" stroke="none"><circle cx="256" cy="138" r="13"/><circle cx="196" cy="166" r="11"/><circle cx="316" cy="166" r="11"/></g>
+  <path d="M218 242c0 40 76 40 76 76s-76 30-76 62M294 242c0 40-76 40-76 76s76 30 76 62" stroke="#7dff9c" stroke-width="9"/>
+  <path d="M228 262h56M240 279h32M228 316h56M240 348h32M224 366h64" stroke="#7dff9c" stroke-width="5" opacity=".75"/>
+  <g fill="#fff" stroke="none"><ellipse cx="222" cy="204" rx="15" ry="10"/><ellipse cx="290" cy="204" rx="15" ry="10"/></g></g>""",
 }
 APPS = [
+ {"slug": "Neon-Sky-Evolution-v2", "name": "Neon Sky Evolution v2 — Spore Swarm Tower Defense", "short": "Sky Evolution", "code": "NSE", "accent": "#ff4fd8", "glyph": "evolve", "bg": "#04060d"},
  {"slug": "Neon-Sky-Swarm-v1", "name": "Neon Sky Swarm v1 — Millipede Tower Defense", "short": "Sky Swarm v1", "code": "NSW", "accent": "#47f3ff", "glyph": "swarm", "bg": "#04060d"},
  {"slug": "FDA-Flyby-Roads-v2", "name": "FDA Flyby Roads v2 — Rules of the Road for GenAI Health Apps", "short": "FDA Flyby Roads v2", "code": "FR2", "accent": "#ffb84d", "glyph": "fdaroads", "bg": "#05070c"},
  {"slug": "FDA-Flyby-Path-v1", "name": "FDA Flyby Path v1 — GenAI Device Rules for Clinic Flybys", "short": "FDA Flyby Path", "code": "FDA", "accent": "#56e1ff", "glyph": "fdapath", "bg": "#05070c"},
