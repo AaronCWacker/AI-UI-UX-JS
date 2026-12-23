@@ -180,8 +180,18 @@ GLYPHS = {
   <rect x="236" y="98" width="170" height="118" rx="20" fill="#0c2124" stroke="#fff" stroke-width="7"/><rect x="262" y="84" width="48" height="22" rx="6" fill="#fff"/>
   <circle cx="321" cy="157" r="34" fill="none" stroke="#fff" stroke-width="8"/><circle cx="321" cy="157" r="16" fill="#2f8cff"/>
   <g fill="none" stroke="#ffd870" stroke-width="9" stroke-linecap="square"><path d="M120 150v-34h34"/><path d="M432 380v34h-34"/></g>""",
+ # swarm: neon millipede arcing over a glowing mushroom, zapped by a tower
+ "swarm": """<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M120 300q0-58 58-58t58 58z" stroke="{a}" stroke-width="7"/><path d="M156 300v52M200 300v52M140 352h76" stroke="{a}" stroke-width="7"/>
+  <path d="M150 262l12 18M206 262l-12 18M178 248v26" stroke="{a}" stroke-width="4" opacity=".7"/>
+  <g stroke="#7dff9c" stroke-width="6"><circle cx="146" cy="176" r="24"/><circle cx="196" cy="146" r="24"/><circle cx="250" cy="132" r="24"/><circle cx="304" cy="138" r="24"/><circle cx="352" cy="162" r="24"/></g>
+  <g stroke="#7dff9c" stroke-width="4" opacity=".85"><path d="M140 200l-10 22M152 200l10 22M190 170l-8 22M202 170l8 22M244 156l-6 22M256 156l6 22M298 162l-6 22M310 162l6 22M346 186l-8 22M358 186l8 22"/></g>
+  <circle cx="396" cy="200" r="30" stroke="#ff4fd8" stroke-width="7"/><path d="M412 176l20-34M422 190l34-20" stroke="#ff4fd8" stroke-width="5"/>
+  <circle cx="388" cy="196" r="5" fill="#ff4fd8"/><circle cx="406" cy="196" r="5" fill="#ff4fd8"/>
+  <path d="M330 372l20-58h26l20 58z" stroke="#ffd27a" stroke-width="7"/><path d="M362 312l14-48-16 4 22-46" stroke="#ffd27a" stroke-width="6"/></g>""",
 }
 APPS = [
+ {"slug": "Neon-Sky-Swarm-v1", "name": "Neon Sky Swarm v1 — Millipede Tower Defense", "short": "Sky Swarm v1", "code": "NSW", "accent": "#47f3ff", "glyph": "swarm", "bg": "#04060d"},
  {"slug": "FDA-Flyby-Roads-v2", "name": "FDA Flyby Roads v2 — Rules of the Road for GenAI Health Apps", "short": "FDA Flyby Roads v2", "code": "FR2", "accent": "#ffb84d", "glyph": "fdaroads", "bg": "#05070c"},
  {"slug": "FDA-Flyby-Path-v1", "name": "FDA Flyby Path v1 — GenAI Device Rules for Clinic Flybys", "short": "FDA Flyby Path", "code": "FDA", "accent": "#56e1ff", "glyph": "fdapath", "bg": "#05070c"},
  {"slug": "Saints-Snap-v7", "name": "Saints Snap v7 — Hotkey Snapshot and Crop", "short": "Saints Snap v7", "code": "SS7", "accent": "#2f8cff", "glyph": "snapfan", "bg": "#0c2124"},
