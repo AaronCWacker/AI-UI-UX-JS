@@ -287,6 +287,8 @@ body.touch #questPill,#questPill{top:calc(var(--toph,40px) + 172px)!important}
 #goal.slim:not(.side){display:none} #botChip{display:none}
 body.attract #msg{top:20%} body.attract.touch #dpad,body.attract.touch #joy,body.attract.touch #fireBtn{display:none!important} body.attract.touch #attract{bottom:70px} body.attract.touch #ytLinks{bottom:10px;max-width:70vw}
 @media (max-width:640px){ body.touch #dpad{bottom:66px} body.touch #fireBtn{bottom:74px} body.touch #autoBtn{bottom:178px} #btnAuto{display:none} #hLives{font-size:15px;letter-spacing:0} #attract .atb button{padding:6px 9px;font-size:12px} }
+
+#tmSave{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;font-size:13px}#tmSave span{flex:1 0 100%}#tmSave button{padding:8px 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -318,7 +320,7 @@ body.attract #msg{top:20%} body.attract.touch #dpad,body.attract.touch #joy,body
   <h4>Controls <small>the same on every device</small></h4>
   <table class="tmc"><tr><th></th><th>⌨️ Keys</th><th>📱 Touch</th><th>🎮 Pad</th></tr>
   <tr><td>Move, dig</td><td>Arrows / WASD</td><td>✚ pad</td><td>stick</td></tr><tr><td>Smash block below</td><td>hold ↓ (or Space)</td><td>hold ▼</td><td>down</td></tr><tr><td>Ball, drill</td><td>Space</td><td>BALL</td><td>A</td></tr><tr><td>Autopilot on / off</td><td>B</td><td>🤖 button</td><td>Y</td></tr><tr><td>Jump back in</td><td>any arrow</td><td>any arrow</td><td>any</td></tr><tr><td>Pause</td><td>P</td><td>⏸</td><td>Start</td></tr><tr><td>Team, help</td><td>H</td><td>🤝</td><td></td></tr><tr><td>World</td><td>O</td><td>🌍</td><td></td></tr></table>
-  <div class="tmn">💾 Saves by itself every few seconds. Close the page any time and tap Resume.</div>
+  <h4>💾 Saves</h4><div id="tmSave"></div>
 </div>
 <div id="haven"><div id="hvPad"></div><div id="hvBank"></div><button id="hvClose">✕ Back to the mine</button><div id="hvBot"><div id="hvCards"></div><div class="hvh"><label><input type="checkbox" id="hvAuto"> 🤖 build for me after each round</label><span>Pick a building, tap a plot. Tap a building to upgrade it. Drag to look around.</span></div></div></div>
 <div id="hud">
@@ -467,10 +469,22 @@ body.attract #msg{top:20%} body.attract.touch #dpad,body.attract.touch #joy,body
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const now = () => performance.now();
-const LS = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* 💾 STORE: saves go to localStorage AND IndexedDB. localStorage is about 5 MB shared by every app on this site, so when it is full
+   the bigger IndexedDB copy takes over by itself. If a browser blocks both, the game still runs and says so, and a save file always works. */
+const LS={P:'mdone',mem:new Map(),db:null,mode:'',at:0,q:new Map(),
+ get(k,d){if(this.mem.has(k))try{return JSON.parse(this.mem.get(k))}catch{return d}try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
+ set(k,v){let s;try{s=JSON.stringify(v)}catch{return}this.mem.set(k,s);let ok=false;try{localStorage.setItem(k,s);ok=true}catch{try{localStorage.removeItem(k)}catch{}}this.small=ok;this.q.set(k,s);if(!this.t)this.t=setTimeout(()=>this.flush(),120);if(ok||this.db)this.at=Date.now()},
+ flush(){clearTimeout(this.t);this.t=0;if(!this.db||!this.q.size)return;try{const o=this.db.transaction('kv','readwrite').objectStore('kv');for(const[k,s]of this.q)o.put(s,k);this.q.clear()}catch{}},
+ /* open the big store and bring back anything the small one no longer has */
+ init(){return this.ready=this.ready||new Promise(done=>{let n=0;const end=()=>{if(!n++){try{if(navigator.storage?.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{})}catch{}done()}};setTimeout(end,2500);try{const r=indexedDB.open('claude-saves',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=end;r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=null};try{const c=this.db.transaction('kv').objectStore('kv').openCursor();c.onerror=end;c.onsuccess=()=>{const x=c.result;if(!x){this.flush();return end()}if(typeof x.value==='string'&&(x.key.startsWith(this.P)||x.key.startsWith('mdone12.who'))&&!this.mem.has(x.key)){let has=null;try{has=localStorage.getItem(x.key)}catch{}if(has==null)this.mem.set(x.key,x.value)}x.continue()}}catch{end()}}}catch{end()}})},
+ where(){return this.small&&this.db?'✅ Saved in this browser':this.db?'✅ Saved in this browser (big store, the small one is full)':this.small?'✅ Saved in this browser':'⚠️ This browser is blocking saves. Use a save file'},
+ file(name){const o={app:this.P,at:Date.now(),d:{}};const keys=new Set(this.mem.keys());try{for(let i=0;i<localStorage.length;i++)keys.add(localStorage.key(i))}catch{}for(const k of keys)if(k.startsWith(this.P)){const v=this.get(k,null);if(v!=null)o.d[k.slice(this.P.length)]=v}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=name+'-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)},
+ async load(f){const o=JSON.parse(await f.text());if(o.app!==this.P||!o.d||typeof o.d!=='object')throw Error('That save file belongs to another game');for(const[k,v]of Object.entries(o.d))if(/^[a-z0-9._-]{1,60}$/i.test(k))this.set(this.P+k,v);this.flush()}
 };
+addEventListener('pagehide',()=>LS.flush());
+/* the save row in the Team panel */
+const SaveUI={bind(name,after,note){const el=document.getElementById('tmSave');if(!el)return;el.innerHTML='<span id="tmWhere"></span><button id="tmOut">⬇ Save to file</button><button id="tmIn">⬆ Load from file</button><input id="tmFile" type="file" accept=".json,application/json" hidden>';const g=i=>document.getElementById(i);g('tmOut').onclick=()=>LS.file(name);g('tmIn').onclick=()=>g('tmFile').click();g('tmFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await LS.load(f);after();note('💾 Save file loaded. Tap Resume to continue')}catch(x){note('⚠️ '+(x instanceof SyntaxError?'That is not a save file':x.message))}};const t=()=>{const w=LS.at?LS.where():'💾 Saves by itself while you play',e=g('tmWhere');if(e.textContent!==w)e.textContent=w};t();setInterval(t,1500)}};
+LS.init();
 const hash = s => { let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return h; };
 const clamp = (v,a,b) => v<a?a:v>b?b:v;
 const rnd = (a,b) => a + Math.random()*(b-a);
@@ -4920,7 +4934,7 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && G &&
   if(innerWidth < 1100 || TOUCH) document.body.classList.add('noside');
   Controls.init(); HiEntry.init();
   if(innerWidth/innerHeight < .62 && !Q.has('full')) View.close = 1;
-  Field.init(); View.init(); FX.init(); Input.init(); Smash.init(); Detail.dress(); Goals.init(); Gov.init(); Party.init(); Haven.load(); Haven.bind(); Settings.bind(); Hi.render();
+  Field.init(); View.init(); FX.init(); Input.init(); Smash.init(); Detail.dress(); Goals.init(); Gov.init(); Party.init(); Haven.load(); Haven.bind(); SaveUI.bind('Mister-Done-12', () => { Haven.load(); Team.draw(); }, t => toast(t, 'cyan')); LS.ready.then(() => { Object.assign(Cfg, LS.get('mdone1.cfg', {})); Haven.load(); }); Settings.bind(); Hi.render();
   G = Game.blank(); G.seed = 1; Game.buildLevel(); G.phase = 'title'; Coin.init(); Team.bind(); Night.init();
   Wake.start();
   try{ await DB.open(); await Song.restore(); }catch(e){}
