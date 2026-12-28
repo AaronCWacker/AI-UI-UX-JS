@@ -1,0 +1,128 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Agent Drift • Cavan Drift v20</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08141e;color:#e7f2f7;font:14px/1.45 system-ui}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{height:60px;padding:0 18px;border-bottom:1px solid #273844}strong{font-size:21px;letter-spacing:-.7px}small,h4{font: bold 11px monospace;letter-spacing:1.4px;color:#92afbf}a{color:#80e7d3;margin-left:auto}main{display:grid;grid-template-columns:1fr clamp(365px,32vw,480px);height:calc(100dvh - 60px)}article{position:relative;background:#1b3446}iframe{border:none;width:100%;height:100%;position:absolute;pointer-events:none}aside{overflow:auto;padding:16px}button,select{color:inherit;background:#162939;border:1px solid #375064;border-radius:9px;padding:10px 12px;font-weight:600;cursor:pointer}button:hover,button.on{background:#a4ffe1;color:#092832}nav,.hud{position:absolute;left:14px;right:14px;background:#071722eb;border:1px solid #ffffff33;border-radius:15px;padding:12px}nav{bottom:14px}.hud{top:14px;display:flex;gap:5%;align-items:center}.hud b{display:block;font: bold 21px monospace}.hud div:last-child{margin-left:auto;text-align:right}h4{margin:17px 0 6px}svg{width:100%;background:radial-gradient(#243947 1px,transparent 1px) 0 0/14px 14px;border-radius:12px;margin-top:8px}g{cursor:pointer}text{font:600 13px system-ui;fill:white;text-anchor:middle}p{margin:7px 0;color:#bad0db}section{padding:12px;background:#112533;border-radius:12px;border-left:3px solid #77edd0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 monospace;color:#a4ffe1;margin:6px 0}summary{cursor:pointer;padding:10px 0}#note{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:#091d2d;padding:9px 16px;border-radius:10px;white-space:nowrap}#note:empty{display:none}
+@media(max-width:820px){main{display:block}article{height:52dvh;min-height:335px}header{height:48px}header small{display:none}aside{overflow:visible}svg{max-height:330px}nav{gap:4px;bottom:5px;padding:6px}button,select{padding:8px;font-size:12px}.hud b{font-size:16px}.hud small{font-size:9px}}
+</style>
+<header><strong>⤨ Agent Drift</strong><small>CAVAN DRIFT / V20</small><a href="https://youtu.be/Ghu6Od2nCuA?t=3647" target=_blank>Watch the talk ↗</a></header>
+<main><article><iframe id=sim title="Cavan Drift 3D road"></iframe>
+<div class=hud><div><small>SPEED</small><b id=speed>—</b></div><div><small>AI TARGET</small><b id=aim>—</b></div><div><small id=road>MINNESOTA</small><b id=reason>Starting…</b></div></div>
+<div id=note>Loading Cavan Drift v20…</div>
+<nav><button id=stop>Ⅱ Pause</button><button id=replay>↻ Replay</button><select id=route aria-label="Road"><option>Cavan Road</option><option>Signal approach</option><option>Highway</option></select><button id=ice>❄ Ice</button><button id=work>⚠ Work zone</button><button id=link>Relay on</button></nav></article>
+<aside><div class=row><button id=team class=on>Agent team</button><button id=solo>Single agent</button><button id=auto>Adaptive</button></div>
+<div style="margin-top:12px;font-weight:600"><span style="color:#ffc57d">● Peers</span>　<span style="color:#74ead5">● Hierarchy</span>　<span style="color:#bbaaff">● Network</span></div><svg id=graph viewBox="0 0 360 314"></svg>
+<section><b id=title>Tap an agent</b><p id=lesson>Follow the arrows from observations to the throttle.</p><pre id=live></pre></section>
+<h4>SAME ROAD SNAPSHOT · MODEL COMPARISON</h4><div id=stats></div>
+<p>Local rule agents. Each stage costs a hypothetical 50 ms with parallel branches. Payload estimates use JSON characters ÷ 4. No LLM calls.</p>
+<details open><summary>Experiment • Break the relay</summary>Choose Highway and activate Work zone. The beacon warns the car before the camera sees the cones. Cut the relay and watch the target change. Inside 35 m, local vision takes over. Try Ice to change both road speed and following distance. Adaptive hires the team only for hazards or nearby traffic.</details>
+<details><summary>Inspect running JavaScript</summary><pre id=code></pre></details>
+<p>Arrows show data flow. Each agent receives only its own inputs. The single agent gets all observations directly. Cavan’s signal, steering and collision rules remain active. Ice and work zones are simulated speed policies. This lab does not model tire slip.</p></aside></main>
+<script>
+const $=id=>document.getElementById(id), mph=n=>Math.round(n*2.237)+' mph'
+let mode='team', icy=false,zone=false,relay=true,selected='Driver',hold=false,last,stamp=-1,api
+const roles={
+ Grip:'Peers • Grip sends a surface speed cap to Gap. It uses the previous gap warning to slow further on ice.',
+ Gap:'Peers • Gap uses Grip’s cap to choose a time buffer. Its warning returns next tick, avoiding a circular wait.',
+ Road:'Hierarchy • Road combines the two specialist reports into one speed ceiling. Driver never needs their raw sensor readings.',
+ Route:'Hierarchy • Cavan’s native planner reads turns, speed limits and upcoming lights. It supplies a ceiling even when the radio fails.',
+ Beacon:'Network • A roadside transmitter broadcasts the simulated work restriction to two receivers.',
+ Relay:'Network • This receiver forwards the restriction to Driver. Disable it to test lost connectivity.',
+ Sign:'Network • A second receiver supplies the dashboard sign independently of the control relay.',
+ Camera:'Network • Local vision sends a fallback restriction directly to Driver within 35 metres.',
+ Driver:'Hierarchy • Driver takes the lowest ceiling and sends it to Cavan’s acceleration controller. Inspect the winning constraint above.',
+ Solo:'Single context • One function sees the entire scene. Direct access saves handoffs but assumes every sensor is available centrally.'}
+const layout={Grip:[65,39],Gap:[185,39],Road:[125,120],Route:[52,199],Beacon:[302,39],Relay:[246,120],Sign:[313,199],Camera:[196,199],Driver:[125,278],Solo:[180,155]}
+const allowed={Grip:['Gap','Road'],Gap:['Grip','Road'],Road:['Driver'],Route:['Driver'],Beacon:['Relay','Sign'],Relay:['Driver'],Camera:['Driver']}
+function solo(o){
+ const cap=o.ice?(o.gap<25?5:8):50
+ return Math.min(o.route,cap,Math.max(0,o.lead+(o.gap-8-o.v*(o.ice?2.6:1.45))*.6),o.zone?4:50)
+}
+let previous=false
+function decide(o){
+ const inbox={},edges=[],out={}
+ function send(a,b,data){
+  if(!allowed[a]?.includes(b))throw Error('Blocked edge')
+  ;(inbox[b]??={})[a]=data
+  edges.push([a,b,data])
+ }
+ function run(name,sensors,fn){
+  const input={...sensors,...inbox[name]}
+  out[name]={input,value:fn(input)}
+  return out[name].value
+ }
+ const single=solo(o),many=mode==='team'||mode==='auto'&&(o.ice||o.zone||o.gap<55)
+ if(!many)return {out:{Solo:{input:o,value:single}},edges,goal:single,why:'Solo',single}
+ send('Gap','Grip',previous)
+ const grip=run('Grip',{ice:o.ice},p=>p.ice?(p.Gap?5:8):50)
+ send('Grip','Gap',grip);send('Grip','Road',grip)
+ const gap=run('Gap',{gap:o.gap,lead:o.lead,v:o.v},p=>Math.max(0,p.lead+(p.gap-8-p.v*(p.Grip<50?2.6:1.45))*.6))
+ previous=o.gap<25
+ send('Gap','Road',gap)
+ send('Road','Driver',run('Road',{},p=>Math.min(p.Gap,p.Grip)))
+ send('Route','Driver',run('Route',{plan:o.route},p=>p.plan))
+ const alert=run('Beacon',{active:o.zone},p=>p.active?4:50)
+ send('Beacon','Sign',alert);run('Sign',{},p=>p.Beacon)
+ if(relay){send('Beacon','Relay',alert);send('Relay','Driver',run('Relay',{},p=>p.Beacon))}
+ send('Camera','Driver',run('Camera',{cones:o.zone&&o.distance<=35},p=>p.cones?4:50))
+ const goal=run('Driver',{},p=>Math.min(...Object.values(p)))
+ let why=Object.keys(inbox.Driver).find(k=>inbox.Driver[k]===goal)
+ if(why==='Road')why=gap<grip?'Gap':'Grip'
+ return {out,edges,goal,why,single}
+}
+function control(v,plan,gap,lead,d,street){
+ let distance=zone?Math.max(0,zone-d):999
+ if(zone&&d>zone+24){zone=false;$('work').classList.remove('on')}
+ let o={v,route:plan,gap:Math.min(250,gap),lead,zone:!!zone,distance,ice:icy}
+ let result=decide(o)
+ last={...result,o,street,d}
+ if(performance.now()-stamp>160){paint();stamp=performance.now()}
+ return result.goal
+}
+const fmt=x=>JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(2):v)
+function paint(){
+ if(!last)return
+ let {o,out,edges,goal,why,single,street}=last
+ $('speed').textContent=mph(o.v);$('aim').textContent=mph(goal);$('reason').textContent=why+' ↓';$('road').textContent=street
+ $('note').textContent=o.zone?'⚠ Roadworks · '+Math.round(o.distance)+' m · 9 mph':o.ice?'❄ Low grip':''
+ let svg='<defs><marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81cec9"/></marker></defs>'
+ for(let [a,b] of edges){
+ let [x,y]=layout[a],[u,w]=layout[b],flat=y===w
+ let k=1/Math.max(Math.abs(u-x)/45,Math.abs(w-y)/24)
+ let path=flat?'M'+x+' '+(y-22)+' Q125 -11 '+u+' '+(w-22):'M'+x+' '+y+' L'+(u-(u-x)*k)+' '+(w-(w-y)*k)
+ if(a==='Gap'&&b==='Grip')path='M185 61 Q125 90 65 61'
+ if(a==='Road')path='M125 141 L125 256'
+ if(a==='Relay')path='M246 142 Q270 273 170 278'
+ svg+='<path d="'+path+'" fill="none" stroke="#81cec9" stroke-width="1.6" marker-end="url(#tip)"/>'
+ }
+ if(!out[selected])selected=out.Solo?'Solo':'Driver'
+ for(let n of Object.keys(out)){
+ let [x,y]=layout[n],color=['Grip','Gap'].includes(n)?'#ffc57d':['Beacon','Relay','Sign','Camera'].includes(n)?'#bbaaff':'#74ead5'
+ svg+='<g data-n="'+n+'" transform="translate('+x+' '+y+')"><rect x="-42" y="-21" width="84" height="42" rx="10" fill="'+(n===why?'#275960':'#142b3b')+'" stroke="'+color+'" stroke-width="'+(n===selected?3:1)+'"/><text y="-3">'+n+'</text><text y="13" style="fill:'+color+';font:11px monospace">'+(out[n].value>=50?'clear':mph(out[n].value))+'</text></g>'
+ }
+ if(!$('graph').matches(':active'))$('graph').innerHTML=svg
+ $('title').textContent=selected+' · '+(roles[selected].split(' • ')[0])
+ $('lesson').textContent=roles[selected].split(' • ')[1]
+ $('live').textContent='IN  '+fmt(out[selected].input)+'\nOUT '+out[selected].value.toFixed(2)+' m/s'+(selected==='Gap'?' · next alert '+previous:'')
+ $('stats').innerHTML='<b>'+Object.keys(out).length+' agents · '+edges.length+' messages · '+(edges.length?200:50)+' ms</b><br>Inputs ≈ '+Object.values(out).reduce((s,r)=>s+Math.ceil(fmt(r.input).length/4),0)+' tokens · Solo ≈ '+Math.ceil(fmt(o).length/4)+'<br>Active '+mph(goal)+' / Solo '+mph(single)
+}
+$('graph').onclick=e=>{let n=e.target.closest('g')?.dataset.n;if(n){selected=n;paint()}}
+$('code').textContent=[solo,decide,control].join('\n\n')
+for(let m of ['team','solo','auto'])$(m).onclick=()=>{mode=m;for(let n of ['team','solo','auto'])$(n).classList.toggle('on',n===m);refresh()}
+function refresh(){if(last){let {o,d,street}=last;control(o.v,o.route,o.gap,o.lead,d,street);paint()}}
+$('ice').onclick=()=>{$('ice').classList.toggle('on',icy=!icy);refresh()}
+$('link').onclick=()=>{$('link').textContent=(relay=!relay)?'Relay on':'Relay off';refresh()}
+$('work').onclick=()=>{zone=zone?false:(last?.d||0)+115;$('work').classList.toggle('on',!!zone);refresh()}
+$('stop').onclick=()=>{if(api){api.pause(hold=!hold);$('stop').textContent=hold?'▶ Resume':'Ⅱ Pause'}}
+$('route').onchange=$('replay').onclick=()=>{if(api){previous=false;hold=false;zone=false;$('work').classList.remove('on');$('stop').textContent='Ⅱ Pause';api.go($('route').selectedIndex)}}
+function zoneAt(){return zone}
+function ready(a){api=a;a.go(0)}
+fetch('CavanDrift.html').then(r=>r.text()).then(src=>{
+ if(!src.includes('Cavan Drift v20')||!src.includes('goal=Math.min(goal,following);'))throw Error('Requires Cavan Drift v20')
+ $('sim').srcdoc=src.replace('const params=new URLSearchParams(location.search);',"const params=new URLSearchParams('drive=1');")
+ .replace('goal=Math.min(goal,following);','goal=Math.min(following,parent.control(v,goal,gap,lead,s,steps[idx(s)][1]));')
+ .replace('let prev=performance.now();function frame',`parent.ready({pause,go(i){jump([0,signals[0].s-125,steps[16][0]+20][i]);clock=0;setMode('tour');setRate(1);$('looks').checked=false;}});let prev=performance.now();function frame`)
+ .replace('function draw(dt){',`const conesLab=Array.from({length:14},()=>mesh(new T.ConeGeometry(.23,.77,10),new T.MeshBasicMaterial({color:0xff5511}),scene));
+ function draw(dt){conesLab.forEach((cone,i)=>{const z=parent.zoneAt();cone.visible=!!z;if(z){let d=z+Math.floor(i/2)*4;cone.position.copy(pos(d,rightLane(d)+(i%2?1.65:-1.65),.4))}});`)
+ .replace('</html>','<style>body>*:not(#world){display:none!important}</style></html>')
+}).catch(e=>$('note').textContent=e.message)
+</script>
