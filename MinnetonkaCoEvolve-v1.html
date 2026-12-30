@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minnetonka Co-Evolve v1 · Lake Minnetonka · All.AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body { margin:0; overflow:hidden; background:#0a1a2a; color:#fff; font-family:system-ui,sans-serif; }
+#hud { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.6); padding:10px; border-radius:8px; max-width:320px; font-size:13px; z-index:10; }
+#log { max-height:120px; overflow-y:auto; font-size:11px; margin-top:8px; }
+canvas { display:block; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <b>Minnetonka Co-Evolve v1</b><br>
+  Start: Phelps Island, Lake Minnetonka (~44.923N, 93.646W)<br>
+  Two Minds co-evolving (Lunar + Earth genomes)<br>
+  WASD move · Mouse look · B boat · H human · D dog<br>
+  Cooperation (human+dog) boosts survival.<br>
+  <div id="stats">Year: 2026 | Genomes: combining...</div>
+  <div id="log">Minds initializing... LunarMind prompts EarthMind with variation.</div>
+</div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// === Co-Evolution Theory Implementation ===
+// Two "minds" (Lunar and Earth) exchange genomes (DNA-like parameter vectors).
+// Crossover mimics Mendelian 3:1 or blending + mutation.
+// Applied to L-system plants and agent behaviors.
+// Cooperation (humans + dogs) increases resource/survival, proving network benefits.
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x87ceeb, 200, 800);
+scene.background = new THREE.Color(0x87ceeb);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const clock = new THREE.Clock();
+const raycaster = new THREE.Raycaster();
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.2);
+sun.position.set(50, 100, 30);
+sun.castShadow = true;
+scene.add(sun);
+
+// Lake water (large plane)
+const waterGeo = new THREE.PlaneGeometry(2000, 2000, 32, 32);
+const waterMat = new THREE.MeshStandardMaterial({ color:0x1e90ff, transparent:true, opacity:0.7, roughness:0.1, metalness:0.3 });
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.rotation.x = -Math.PI/2;
+water.position.y = 0;
+scene.add(water);
+
+// Simple land islands (approximate positions relative to Phelps at 0,0)
+function createIsland(x, z, sx, sz, h=8, color=0x228B22) {
+  const geo = new THREE.BoxGeometry(sx, h, sz);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness:0.8 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, h/2, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+// Phelps Island (center)
+createIsland(0, 0, 120, 80, 10, 0x2e8b57);
+// Enchanted Island approx south
+createIsland(20, 150, 60, 50, 8);
+// Shady / others
+createIsland(-80, 40, 40, 30, 6);
+createIsland(100, -60, 50, 40, 7, 0x3cb371);
+// More land for shore
+createIsland(-200, 100, 150, 80, 9, 0x556b2f);
+
+// Simple roads / paths on land (lines)
+const pathMat = new THREE.LineBasicMaterial({ color:0x8b4513 });
+function addPath(points) {
+  const geo = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(...p)));
+  const line = new THREE.Line(geo, pathMat);
+  scene.add(line);
+}
+addPath([[0,10.1,0], [50,10.1,20], [100,10.1,0]]);
+
+// === L-System Language of Life ===
+// Simple turtle for plants. Genome affects angle, length, iterations.
+function generateLSystem(axiom, rules, iterations) {
+  let s = axiom;
+  for (let i = 0; i < iterations; i++) {
+    let next = '';
+    for (const c of s) next += rules[c] || c;
+    s = next;
+  }
+  return s;
+}
+
+function createPlant(genome, x, z) {
+  // genome: [angleDeg, length, iter, taper, ...]
+  const angle = (genome[0] || 25) * Math.PI / 180;
+  const len = genome[1] || 4;
+  const iter = Math.min(4, Math.floor(genome[2] || 3));
+  const axiom = 'F';
+  const rules = { F: 'F[+F]F[-F]F' }; // classic tree
+  const str = generateLSystem(axiom, rules, iter);
+
+  const group = new THREE.Group();
+  const stack = [];
+  let pos = new THREE.Vector3(0, 0, 0);
+  let dir = new THREE.Vector3(0, 1, 0);
+  const mat = new THREE.MeshStandardMaterial({ color:0x228B22 });
+
+  for (const c of str) {
+    if (c === 'F') {
+      const end = pos.clone().add(dir.clone().multiplyScalar(len));
+      const geo = new THREE.CylinderGeometry(0.3, 0.5, len, 4);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pos.clone().add(end).multiplyScalar(0.5));
+      mesh.lookAt(end);
+      mesh.rotateX(Math.PI/2);
+      group.add(mesh);
+      pos = end;
+    } else if (c === '+') {
+      dir.applyAxisAngle(new THREE.Vector3(0,0,1), angle);
+    } else if (c === '-') {
+      dir.applyAxisAngle(new THREE.Vector3(0,0,1), -angle);
+    } else if (c === '[') {
+      stack.push({pos: pos.clone(), dir: dir.clone()});
+    } else if (c === ']') {
+      const s = stack.pop();
+      pos = s.pos; dir = s.dir;
+    }
+  }
+  group.position.set(x, 10, z);
+  scene.add(group);
+  return group;
+}
+
+// Initial plants
+const plants = [];
+for (let i = 0; i < 30; i++) {
+  const g = [25 + Math.random()*10, 3 + Math.random()*2, 2 + Math.random()*2];
+  plants.push(createPlant(g, (Math.random()-0.5)*200, (Math.random()-0.5)*200));
+}
+
+// === Agents: Humans and Dogs (cooperation) ===
+class Agent {
+  constructor(type, x, z) {
+    this.type = type; // 'human' or 'dog'
+    this.mesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(type==='human'?0.6:0.3, type==='human'?1.8:0.6, 4, 8),
+      new THREE.MeshStandardMaterial({ color: type==='human'?0xffcc99:0x8b4513 })
+    );
+    this.mesh.position.set(x, type==='human'?11:10.3, z);
+    scene.add(this.mesh);
+    this.vel = new THREE.Vector3();
+    this.partner = null;
+    this.genome = [0.5 + Math.random()*0.5, Math.random()]; // speed, coop tendency
+  }
+  update(dt, agents) {
+    // Simple behavior: wander or follow partner
+    if (this.partner) {
+      const to = this.partner.mesh.position.clone().sub(this.mesh.position);
+      if (to.length() > 3) this.vel.copy(to.normalize().multiplyScalar(this.genome[0]*5));
+    } else {
+      this.vel.set(Math.random()-0.5, 0, Math.random()-0.5).multiplyScalar(this.genome[0]*2);
+    }
+    this.mesh.position.add(this.vel.clone().multiplyScalar(dt));
+    // Keep on land roughly
+    if (Math.abs(this.mesh.position.x) > 300 || Math.abs(this.mesh.position.z) > 300) this.vel.multiplyScalar(-1);
+    // Cooperation: if human + dog close, boost
+    if (this.type === 'human') {
+      const dog = agents.find(a => a.type==='dog' && a.mesh.position.distanceTo(this.mesh.position) < 5);
+      if (dog) { this.partner = dog; dog.partner = this; }
+    }
+  }
+}
+const agents = [];
+for (let i = 0; i < 8; i++) agents.push(new Agent('human', (Math.random()-0.5)*150, (Math.random()-0.5)*150));
+for (let i = 0; i < 6; i++) agents.push(new Agent('dog', (Math.random()-0.5)*150, (Math.random()-0.5)*150));
+
+// === Two Minds co-evolving ===
+let lunarGenome = [28, 4.2, 3.1, 0.6]; // angle, len, iter, coop
+let earthGenome = [22, 3.8, 2.8, 0.7];
+let year = 2026;
+let lastEvolve = 0;
+
+function crossover(g1, g2) {
+  // Simple Mendelian-inspired: 50% chance dominant from one, or average + mutation
+  return g1.map((v, i) => {
+    if (Math.random() < 0.75) return (v + g2[i]) / 2 + (Math.random()-0.5)*0.5; // blend mostly
+    return Math.random() < 0.5 ? v : g2[i];
+  });
+}
+
+function evolveMinds() {
+  const child = crossover(lunarGenome, earthGenome);
+  lunarGenome = child.map(v => v + (Math.random()-0.5)*0.3);
+  earthGenome = crossover(child, earthGenome);
+  // Apply to a few plants (regenerate)
+  for (let i = 0; i < 3; i++) {
+    const p = plants[i];
+    if (p) scene.remove(p);
+    plants[i] = createPlant(lunarGenome, (Math.random()-0.5)*180, (Math.random()-0.5)*180);
+  }
+  // Agents get speed boost from coop gene
+  agents.forEach(a => a.genome[0] = Math.max(0.3, a.genome[0] + earthGenome[3]*0.1));
+  log(`Minds crossed: Lunar angle ${lunarGenome[0].toFixed(1)}°, Earth coop ${earthGenome[3].toFixed(2)}. 3:1 blend + mutation.`);
+  year += 0.1;
+}
+
+function log(msg) {
+  const el = document.getElementById('log');
+  el.innerHTML = msg + '<br>' + el.innerHTML.slice(0, 400);
+}
+
+// Player
+const player = new THREE.Group();
+const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1.6, 4, 8), new THREE.MeshStandardMaterial({color:0x4169e1}));
+player.add(playerBody);
+player.position.set(10, 11, 10);
+scene.add(player);
+camera.position.set(0, 5, 15);
+camera.lookAt(player.position);
+
+// Boat
+const boat = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 8), new THREE.MeshStandardMaterial({color:0x8b4513}));
+boat.position.set(30, 1, 30);
+scene.add(boat);
+let inBoat = false;
+
+// Controls
+const keys = {};
+addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+let yaw = 0, pitch = 0;
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement) {
+    yaw -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+  }
+});
+renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+
+function updatePlayer(dt) {
+  const speed = inBoat ? 15 : 8;
+  const dir = new THREE.Vector3();
+  if (keys['w']) dir.z -= 1;
+  if (keys['s']) dir.z += 1;
+  if (keys['a']) dir.x -= 1;
+  if (keys['d']) dir.x += 1;
+  dir.normalize().multiplyScalar(speed * dt);
+  dir.applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
+  if (inBoat) {
+    boat.position.add(dir);
+    player.position.copy(boat.position).add(new THREE.Vector3(0,1,0));
+  } else {
+    player.position.add(dir);
+    player.position.y = 11;
+  }
+  // Camera follow
+  const camOffset = new THREE.Vector3(0, 4, 12).applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
+  camera.position.copy(player.position).add(camOffset);
+  camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1,0)));
+  if (keys['b']) { inBoat = !inBoat; keys['b']=false; log(inBoat ? 'Boarded boat' : 'Left boat'); }
+}
+
+// Main loop
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  updatePlayer(dt);
+  agents.forEach(a => a.update(dt, agents));
+  lastEvolve += dt;
+  if (lastEvolve > 20) { // every 20s co-evolve
+    evolveMinds();
+    lastEvolve = 0;
+  }
+  document.getElementById('stats').textContent = `Year: ${year.toFixed(1)} | Plants: ${plants.length} | Agents: ${agents.length} | Boat: ${inBoat?'yes':'no'}`;
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+log('Co-evolution started. LunarMind (procedural) + EarthMind (local biomes) exchanging genomes. Explore from Phelps Island outwards.');
+</script>
+</body>
+</html>
